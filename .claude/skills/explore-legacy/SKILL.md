@@ -10,7 +10,7 @@ The old Luggage game is **read-only reference**. Stack Attack is built from scra
 | Repo | What it is | Local session | Cloud session |
 | --- | --- | --- | --- |
 | `luggage-game` | Old React UI | Sibling folder `../luggage-game` (allowed by `.claude/settings.json`, edits denied) | Attached as an extra repo; look in its checkout folder next to this repo (try `ls ..`) |
-| `luggage-game-api` | Old API | Not cloned locally, unless the user says so | Attached as an extra repo, same as above |
+| `luggage-game-api` | Old API | Sibling folder `../luggage-game-api` (allowed by `.claude/settings.json`, edits denied) | Attached as an extra repo, same as above |
 
 If the folder is missing, say so and ask the user. Don't clone it into this repo and don't search other folders. In a cloud session where the repo is not on disk, read it with `gh api repos/armandasalmd/<repo>/contents/<path>`.
 

@@ -58,7 +58,7 @@ Folders appear as their stage needs them. Per-service `AGENTS.md`/`CLAUDE.md` fi
 
 `luggage-game` (old React UI) and `luggage-game-api` (old API) are earlier iterations of this game. They are **read-only reference only**.
 
-- Local sessions: `luggage-game` is the sibling folder `../luggage-game`. `.claude/settings.json` allows reading it and denies edits. No other sibling folder is allowed. `luggage-game-api` is not cloned locally.
+- Local sessions: the sibling folders `../luggage-game` and `../luggage-game-api`. `.claude/settings.json` allows reading them and denies edits. No other sibling folder is allowed.
 - Cloud sessions: both repos are attached to the project as extra repos.
 - Never write to them and never copy code wholesale. Stack Attack is built from scratch; port ideas in a PR, written fresh. Game rules live only in Go.
 - Use the `explore-legacy` skill to read them.
