@@ -1,0 +1,150 @@
+# Stack Attack: agent guide
+
+This is the canonical rules file for every coding agent working in this repo (Claude Code, OpenCode, Codex and others). `CLAUDE.md` imports this file, so edit rules **here**, not there.
+
+## What Stack Attack is
+
+A multiplayer card game: a mobile-responsive web app first, then an installable PWA, later an Android Play Store app that wraps the web app.
+
+The repo has two equal goals:
+
+1. **Ship a playable product.**
+2. **Practise in-demand backend skills** (contract-first APIs, Go realtime and concurrency, modern .NET, messaging, observability, CI/CD). The repo is interview material, so keep code idiomatic, decisions recorded and the AI workflow visible.
+
+The owner is new to Go and rusty on .NET. Prefer simple, well-explained choices over clever ones, and explain non-obvious code in comments or the PR body.
+
+## Target architecture
+
+| Part | Tech | Role |
+| --- | --- | --- |
+| `apps/web` | React + Vite + TypeScript SPA (no Next.js) | Renders state, sends intents, shows the legal moves the server sends. |
+| `services/game` | Go | Realtime WebSockets. Authoritative match state and **all** game rules. |
+| `services/accounts` | .NET (ASP.NET Core minimal APIs, EF Core) | Accounts/auth, profiles. Stage 3. |
+| `services/progression` | .NET | XP, ranks, stats, leaderboards. Stage 4 (may start merged into accounts). |
+| Data | Postgres (EF Core), Redis (game/session state) | |
+| Messaging | RabbitMQ or NATS (undecided) | Stage 4. |
+
+Boundaries and contracts:
+
+- **FE ↔ .NET**: REST, OpenAPI. TS client generated (openapi-typescript / Orval).
+- **FE ↔ Go**: WebSocket JSON messages defined by JSON Schema; TS types and Go structs generated.
+- **.NET ↔ Go**: plain HTTP REST with OpenAPI (oapi-codegen for Go, Kiota/NSwag for C#).
+- **Async events**: JSON Schema / AsyncAPI.
+- HTTP contracts are written in **TypeSpec** and compiled to OpenAPI. API docs are served with **Scalar**. Spectral lints OpenAPI; oasdiff checks breaking changes in CI.
+- **No Protobuf, Buf or gRPC.**
+
+### Monorepo layout
+
+```
+apps/web/              React + Vite SPA
+apps/android/          TWA or Capacitor wrapper (later)
+services/game/         Go game service
+services/accounts/     .NET accounts service
+services/progression/  .NET progression service (later)
+contracts/             TypeSpec sources + generated OpenAPI, JSON Schemas, events
+gen/                   generated clients/types
+infra/                 docker-compose.yml, deploy/
+docs/adr/              architecture decision records
+docs/agents/           config for the agent skills (issue tracker, labels, domain docs)
+scripts/               repo scripts (e.g. setup-cloud.sh)
+.claude/skills/        Matt Pocock's skills, committed
+GLOSSARY.md            domain language
+Taskfile.yml           root task runner (task gen / up / test)
+```
+
+Folders appear as their stage needs them. Per-service `AGENTS.md`/`CLAUDE.md` files are added when each service folder is created.
+
+## Hard rules
+
+1. **Game rules live only in Go** (`services/game`). Never duplicate rule logic in the frontend or in .NET. The frontend renders state, sends intents and receives legal moves from the server.
+2. **Shared contracts, not shared code.** Services share only the generated artefacts from `contracts/`.
+3. **Boundary changes start in `contracts/`.** Edit the TypeSpec / JSON Schema source, regenerate, and update every consumer **in the same PR**.
+4. **Respect stage order** (below). Don't build a later stage's features early unless the issue asks for it.
+5. **Never commit secrets.** Only `.env.example` files with placeholder values. Keep production configs and anti-cheat heuristics out of the repo.
+6. **PRs into `main`, even solo.** Keep `main` clean; no direct pushes.
+7. **Record significant decisions as ADRs** in `docs/adr/` (see ADR 0001).
+8. Idiomatic code per language; native tooling per language (`go`, `dotnet`, `pnpm`). No Turborepo/Nx.
+
+## Stages
+
+Playable first. Work on the current stage unless an issue says otherwise.
+
+0. **Foundations**: skeleton, Taskfile, docker-compose, contracts generating Go + TS, per-project GitHub Actions, agent docs. *(current)*
+1. **Playable game**: Go WS server, match rooms, authoritative in-memory state; lobby (create/join by code or link), board, card interactions, responsive UI; guest ID stored locally, no auth; thorough Go rules unit tests. Done when two people can play a full match in browsers.
+2. **Robust and installable**: reconnect/resume, timeouts, abandoned games, Redis match state, PWA, first cheap deploy.
+3. **.NET services**: accounts (ASP.NET Identity or OIDC), JWTs validated by Go, guest-to-account upgrade, Postgres + EF Core profiles and match history.
+4. **Events**: Go publishes `MatchFinished`; .NET progression consumes (XP, ranks, leaderboards); outbox pattern, idempotent consumers; matchmaking.
+5. **Polish**: OpenTelemetry end to end, per-service CI/CD, Android TWA to Play Store, rate limiting, anti-cheat, k6 load tests.
+
+## Commands
+
+> Placeholder: filled in by issue #2 (monorepo skeleton) and #3 (contracts/codegen/CI).
+
+| Command | What it does |
+| --- | --- |
+| `task gen` | Regenerate code from `contracts/` *(not yet defined)* |
+| `task up` | Run everything with docker compose *(not yet defined)* |
+| `task test` | Run all tests *(not yet defined)* |
+| `bash scripts/setup-cloud.sh` | Install/verify the toolchain (cloud sessions, or a fresh Linux box) |
+
+## Workflow
+
+- Work is tracked in **GitHub Issues** on `armandasalmd/stack-attack`; new issues are auto-added to the Kanban GitHub Project board.
+- One issue → one branch → one PR that says `Closes #<n>`.
+- Use the skills below to go from idea → spec → tickets → TDD implementation → review. Ask `/ask-matt` if unsure which skill fits.
+- Cloud sessions: see "Cloud sessions" below.
+- The GitHub repo uses the **SHA-256** git object format. A local clone needs a recent git (2.45+ recommended); if a tool fails with "mismatched algorithms" or "does not support this repository's hash algorithm", that is why.
+
+### Skill cheat sheet
+
+| When | Skill |
+| --- | --- |
+| Not sure which skill to use | `/ask-matt` |
+| Align on a change before coding; sharpen terms, update `GLOSSARY.md`/ADRs | `/grill-with-docs` (or `/grill-me` for non-code) |
+| Turn a conversation into a spec issue | `/to-spec` |
+| Break a spec/plan into tracer-bullet tickets | `/to-tickets` |
+| Plan something too big for one session | `/wayfinder` |
+| Move issues through triage labels | `/triage` |
+| Build a spec or tickets | `/implement` (one agent) or `/implement-spec` (parallel subagents) |
+| Red-green-refactor | `tdd` |
+| Hard bug or perf regression | `diagnosing-bugs` |
+| Find deepening/refactor opportunities | `/improve-codebase-architecture` |
+| Review a diff against standards and the issue | `code-review` |
+| PR body shape | `pr` |
+| Hand a session off | `/handoff` |
+| Improve the agent setup after a session | `/retro` |
+
+## Agent skills
+
+### Issue tracker
+
+Issues live in GitHub Issues on `armandasalmd/stack-attack` (use `gh`; in cloud sessions use `gh api` REST, not `gh issue`). See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Default vocabulary: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
+
+## Matt Pocock's skills: install and update
+
+- Installed **project-level, as copies** in `.claude/skills/` (27 skills: the `engineering` and `productivity` sets of [`mattpocock/skills`](https://github.com/mattpocock/skills)). `skills-lock.json` pins the upstream commit.
+- Claude Code reads `.claude/skills/`. OpenCode also discovers skills in `.claude/skills/`, so both agents share one copy.
+- **Don't also install the `mattpocock-skills` Claude Code plugin** on your machine, or every skill shows up twice.
+- Update: `npx skills@latest update -p`, review the diff, commit in a PR. Add newly published skills with `npx skills@latest add mattpocock/skills -a claude-code --copy -s <name>`.
+- Local edits to a skill are allowed (they're meant to be adapted), but note them in the PR because an update will overwrite them.
+
+## Cloud sessions (Claude Code on the web)
+
+- Point the cloud environment at the setup script: at [claude.ai/code](https://claude.ai/code), edit the environment → **Setup script** → paste:
+
+  ```bash
+  #!/bin/bash
+  curl -fsSL https://raw.githubusercontent.com/armandasalmd/stack-attack/main/scripts/setup-cloud.sh | bash || true
+  ```
+
+  (or **Choose file** and pick `scripts/setup-cloud.sh`). Keep the environment's network level at **Limited** with **Allow package managers** on.
+- The script is idempotent and always exits 0, so a flaky install never blocks the session; it prints a summary of what's missing. Stories that add toolchains (Go, .NET SDK, Node + pnpm, TypeSpec) extend it.
+- In cloud sessions the GitHub proxy rejects GraphQL, so `gh issue` / `gh pr` fail. Use the `gh api` REST calls listed in `docs/agents/issue-tracker.md`.
