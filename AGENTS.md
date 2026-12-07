@@ -54,6 +54,15 @@ Taskfile.yml           root task runner (task gen / up / test)
 
 Folders appear as their stage needs them. Per-service `AGENTS.md`/`CLAUDE.md` files are added when each service folder is created.
 
+## Legacy reference
+
+`luggage-game` (old React UI) and `luggage-game-api` (old API) are earlier iterations of this game. They are **read-only reference only**.
+
+- Local sessions: `luggage-game` is the sibling folder `../luggage-game`. `.claude/settings.json` allows reading it and denies edits. No other sibling folder is allowed. `luggage-game-api` is not cloned locally.
+- Cloud sessions: both repos are attached to the project as extra repos.
+- Never write to them and never copy code wholesale. Stack Attack is built from scratch; port ideas in a PR, written fresh. Game rules live only in Go.
+- Use the `explore-legacy` skill to read them.
+
 ## Hard rules
 
 1. **Game rules live only in Go** (`services/game`). Never duplicate rule logic in the frontend or in .NET. The frontend renders state, sends intents and receives legal moves from the server.

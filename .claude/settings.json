@@ -1,0 +1,10 @@
+{
+  "permissions": {
+    "additionalDirectories": ["../luggage-game"],
+    "deny": [
+      "Edit(../luggage-game/**)",
+      "Write(../luggage-game/**)",
+      "NotebookEdit(../luggage-game/**)"
+    ]
+  }
+}
