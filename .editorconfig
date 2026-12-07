@@ -1,0 +1,20 @@
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 2
+
+# Each language follows its own formatter: gofmt requires tabs, dotnet format uses
+# 4 spaces, Biome and YAML use 2 spaces. Do not unify them; the formatters would fight.
+[*.go]
+indent_style = tab
+
+[*.cs]
+indent_size = 4
+
+[Makefile]
+indent_style = tab

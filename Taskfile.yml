@@ -1,0 +1,88 @@
+version: '3'
+
+# Root task runner. Native tooling per language (go, dotnet, pnpm); no Turborepo/Nx.
+# Run `task --list` to see everything.
+
+tasks:
+  up:
+    desc: Build and run web, game and accounts with docker compose
+    cmds:
+      - docker compose -f infra/docker-compose.yml up --build
+
+  down:
+    desc: Stop and remove the compose stack
+    cmds:
+      - docker compose -f infra/docker-compose.yml down
+
+  dev:web:
+    desc: Run the web app with Vite hot reload (http://localhost:5173)
+    dir: apps/web
+    cmds:
+      - pnpm install
+      - pnpm dev
+
+  dev:game:
+    desc: Run the Go game service (http://localhost:8080)
+    dir: services/game
+    cmds:
+      - go run ./cmd/game
+
+  dev:accounts:
+    desc: Run the .NET accounts service (http://localhost:8081, docs at /scalar)
+    dir: services/accounts
+    cmds:
+      - dotnet run --project src/Accounts.Api
+
+  test:
+    desc: Run all tests
+    cmds:
+      - task: test:game
+      - task: test:accounts
+      - task: test:web
+
+  test:game:
+    dir: services/game
+    cmds:
+      - go test ./...
+
+  test:accounts:
+    dir: services/accounts
+    cmds:
+      - dotnet test
+
+  test:web:
+    dir: apps/web
+    cmds:
+      - pnpm install --frozen-lockfile
+      - pnpm test
+
+  lint:
+    desc: Lint and format-check all projects
+    cmds:
+      - task: lint:game
+      - task: lint:accounts
+      - task: lint:web
+
+  lint:game:
+    dir: services/game
+    cmds:
+      - test -z "$(gofmt -l .)" || (gofmt -l . && exit 1)
+      - go vet ./...
+
+  lint:accounts:
+    dir: services/accounts
+    cmds:
+      - dotnet format --verify-no-changes
+
+  lint:web:
+    dir: apps/web
+    cmds:
+      - pnpm install --frozen-lockfile
+      - pnpm lint
+
+  build:
+    desc: Build all projects with their native tools
+    cmds:
+      - cd services/game && go build ./...
+      - cd services/accounts && dotnet build
+      - cd apps/web && pnpm install --frozen-lockfile && pnpm build

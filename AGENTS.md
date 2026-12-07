@@ -96,14 +96,19 @@ Playable first. Work on the current stage unless an issue says otherwise.
 
 ## Commands
 
-> Placeholder: filled in by issue #2 (monorepo skeleton) and #3 (contracts/codegen/CI).
+Run from the repo root (task is installed by `scripts/setup-cloud.sh`).
 
 | Command | What it does |
 | --- | --- |
-| `task gen` | Regenerate code from `contracts/` *(not yet defined)* |
-| `task up` | Run everything with docker compose *(not yet defined)* |
-| `task test` | Run all tests *(not yet defined)* |
+| `task up` / `task down` | Build and run web (`:3000`), game (`:8080`) and accounts (`:8081`) with docker compose; stop them |
+| `task dev:web` / `dev:game` / `dev:accounts` | Run one project natively with hot reload (web `:5173`, game `:8080`, accounts `:8081`, docs at `/scalar`) |
+| `task test` | `go test`, `dotnet test`, `pnpm test` (also `test:game`, `test:accounts`, `test:web`) |
+| `task lint` | `gofmt` + `go vet`, `dotnet format --verify-no-changes`, Biome (`biome check`) |
+| `task build` | `go build ./...`, `dotnet build`, `pnpm build` |
+| `task gen` | Regenerate code from `contracts/` *(not yet defined, story #3)* |
 | `bash scripts/setup-cloud.sh` | Install/verify the toolchain (cloud sessions, or a fresh Linux box) |
+
+Config is environment variables; copy `.env.example` to `.env`. Per-service rules: `services/game/CLAUDE.md`, `services/accounts/CLAUDE.md`.
 
 ## Workflow
 

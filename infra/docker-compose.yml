@@ -1,0 +1,45 @@
+# Runs the whole stack: `task up` (or `docker compose -f infra/docker-compose.yml up --build`).
+# Web:      http://localhost:3000
+# Game:     http://localhost:8080/healthz
+# Accounts: http://localhost:8081/healthz
+services:
+  game:
+    build: ../services/game
+    ports:
+      - '8080:8080'
+    environment:
+      GAME_ADDR: ':8080'
+      GAME_ALLOWED_ORIGIN: '*'
+    healthcheck:
+      test: ['CMD', '/game', 'healthcheck']
+      interval: 10s
+      timeout: 3s
+      retries: 3
+
+  accounts:
+    build: ../services/accounts
+    ports:
+      - '8081:8080'
+    healthcheck:
+      # The aspnet image has no curl/wget; use bash's /dev/tcp to check the port is open.
+      test: ['CMD-SHELL', 'exec 3<>/dev/tcp/127.0.0.1/8080 && printf "GET /healthz HTTP/1.0\r\n\r\n" >&3 && grep -q "200 OK" <&3']
+      interval: 10s
+      timeout: 3s
+      retries: 3
+
+  web:
+    build:
+      context: ../apps/web
+      args:
+        # The browser (not the container) calls the game service.
+        VITE_GAME_URL: http://localhost:8080
+    ports:
+      - '3000:80'
+    depends_on:
+      game:
+        condition: service_healthy
+    healthcheck:
+      test: ['CMD', 'wget', '-qO-', 'http://127.0.0.1/']
+      interval: 10s
+      timeout: 3s
+      retries: 3

@@ -19,9 +19,9 @@ Contracts between parts are written first (TypeSpec to OpenAPI for REST, JSON Sc
 ## Repository layout
 
 ```
-apps/web/              React + Vite SPA                   (planned)
-services/game/         Go game room engine and API        (planned)
-services/accounts/     .NET profiles + friends            (Stage 3)
+apps/web/              React + Vite SPA
+services/game/         Go game room engine and API
+services/accounts/     .NET profiles + friends            (health check only until Stage 3)
 services/progression/  .NET progression                  (Stage 4)
 contracts/             TypeSpec sources, generated OpenAPI, JSON Schemas, events
 gen/                   generated clients and types
@@ -32,7 +32,18 @@ scripts/               repo scripts
 assets/                logos and shared artwork
 ```
 
-Folders appear as their stage needs them; today only `assets/`, `docs/`, `scripts/` and the root docs exist.
+Folders appear as their stage needs them.
+
+## Run it
+
+Needs Docker, [task](https://taskfile.dev), and for native work Go 1.24, .NET 10 and Node 22 + pnpm (`bash scripts/setup-cloud.sh` helps on a fresh box).
+
+```bash
+cp .env.example .env
+task up
+```
+
+Then open http://localhost:3000; the page shows the game service health. `task test`, `task lint` and `task build` cover all three projects.
 
 ## Where to read more
 

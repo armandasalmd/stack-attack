@@ -62,16 +62,33 @@ install_task() {
 install_gh
 install_task
 
-# --- Toolchains added by later stories --------------------------------------
-# #2 / #3 add these as the monorepo grows. Keep each block idempotent.
-# - Go (pin the version in services/game/go.mod)
-# - Node + pnpm (corepack enable)
-# - TypeSpec compiler (pnpm, from contracts/package.json)
-# - .NET SDK (dotnet-install.sh --channel <x>)
+# --- Toolchains ---------------------------------------------------------------
+# Go: pre-installed in cloud sessions; version is pinned by services/game/go.mod.
+# Node + pnpm: enable via corepack when pnpm is missing.
+install_pnpm() {
+  if have pnpm; then log "pnpm already installed: $(pnpm --version)"; return; fi
+  if have corepack; then
+    corepack enable && return
+    warn "corepack enable failed"
+  fi
+  have npm && npm install -g --silent pnpm || warn "could not install pnpm"
+}
+
+# .NET 10 SDK (current LTS) from the distro feed; the dotnet.microsoft.com
+# installer is not reachable from the cloud environment's network allowlist.
+install_dotnet() {
+  if have dotnet; then log "dotnet already installed: $(dotnet --version)"; return; fi
+  log "installing .NET SDK 10 via apt"
+  { $SUDO apt-get update -qq && $SUDO apt-get install -y -qq dotnet-sdk-10.0; } || warn "could not install dotnet-sdk-10.0"
+}
+
+install_pnpm
+install_dotnet
+# Later: TypeSpec compiler (pnpm, from contracts/package.json), added by story #3.
 
 # --- Summary ---------------------------------------------------------------
 missing=0
-for tool in git gh task; do
+for tool in git gh task go dotnet node pnpm; do
   if have "$tool"; then
     log "ok: $tool -> $(command -v "$tool")"
   else
