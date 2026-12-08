@@ -1,9 +1,5 @@
 <Project>
   <PropertyGroup>
-    <!-- This repo uses the SHA-256 git object format, which the SDK's SourceLink
-         git reader cannot parse (error: unsupported repository extension). -->
-    <EnableSourceControlManagerQueries>false</EnableSourceControlManagerQueries>
-    <EnableSourceLink>false</EnableSourceLink>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>
 </Project>

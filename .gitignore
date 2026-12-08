@@ -28,3 +28,4 @@ obj/
 node_modules/
 dist/
 *.tsbuildinfo
+.tmp-base/

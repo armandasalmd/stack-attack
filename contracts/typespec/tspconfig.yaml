@@ -1,0 +1,18 @@
+# Compiles every .tsp in this folder (entry: main.tsp).
+# Run through `task gen`; outputs are committed so reviewers see the real contract diff.
+emit:
+  - '@typespec/openapi3'
+  - '@typespec/json-schema'
+options:
+  '@typespec/openapi3':
+    # One OpenAPI file per @service namespace: game.openapi.yaml, accounts.openapi.yaml
+    emitter-output-dir: '{project-root}/../openapi'
+    file-type: yaml
+    openapi-versions:
+      - 3.1.0
+    output-file: '{service-name}.openapi.{version}.yaml'
+  '@typespec/json-schema':
+    emitter-output-dir: '{project-root}/../schemas'
+    file-type: json
+    # Use @id/@jsonSchema file names (ServerHello.json) as declared in the models.
+    bundleId: ''

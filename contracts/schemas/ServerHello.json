@@ -1,0 +1,22 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "ServerHello.json",
+    "type": "object",
+    "properties": {
+        "type": {
+            "type": "string",
+            "const": "hello"
+        },
+        "protocolVersion": {
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 2147483647,
+            "description": "Contract version the server speaks."
+        }
+    },
+    "required": [
+        "type",
+        "protocolVersion"
+    ],
+    "description": "First message the server sends after the socket opens."
+}

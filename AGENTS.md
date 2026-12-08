@@ -46,8 +46,7 @@ apps/android/          TWA or Capacitor wrapper (later)
 services/game/         Go game service
 services/accounts/     .NET accounts service (profiles + friends)
 services/progression/  .NET progression service (later)
-contracts/             TypeSpec sources + generated OpenAPI, JSON Schemas, events
-gen/                   generated clients/types
+contracts/             TypeSpec sources (typespec/) + generated OpenAPI (openapi/), JSON Schemas (schemas/), events
 infra/                 docker-compose.yml, deploy/
 docs/adr/              architecture decision records
 docs/agents/           config for the agent skills (issue tracker, labels, domain docs)
@@ -58,6 +57,15 @@ Taskfile.yml           root task runner (task gen / up / test)
 ```
 
 Folders appear as their stage needs them. Per-service `AGENTS.md`/`CLAUDE.md` files are added when each service folder is created.
+
+### Contract workflow
+
+1. Edit the `.tsp` files in `contracts/typespec/` (see ADR 0004).
+2. Run `task gen`. It rewrites `contracts/openapi/`, `contracts/schemas/` and every generated consumer file: `services/game/internal/api`, `internal/realtime`, `internal/docs/openapi.yaml`, `services/accounts/Accounts.Api/openapi/accounts.yaml` and `apps/web/src/gen`. Never edit those by hand.
+3. Update the consumers so they compile and pass tests.
+4. Commit the sources, generated output and consumer changes in **one PR**. CI runs `task gen:check`, Spectral and `oasdiff breaking`.
+
+Branch protection on `main` cannot be set from code. In GitHub, go to Settings → Rules and require a PR plus the checks `web`, `game`, `accounts` and `contracts`. Path-filtered workflows only report when they run, so use a ruleset that treats skipped checks as passing.
 
 ## Legacy reference
 
@@ -105,7 +113,8 @@ Run from the repo root (task is installed by `scripts/setup-cloud.sh`).
 | `task test` | `go test`, `dotnet test`, `pnpm test` (also `test:game`, `test:accounts`, `test:web`) |
 | `task lint` | `gofmt` + `go vet`, `dotnet format --verify-no-changes`, Biome (`biome check`) |
 | `task build` | `go build ./...`, `dotnet build`, `pnpm build` |
-| `task gen` | Regenerate code from `contracts/` *(not yet defined, story #3)* |
+| `task gen` / `task gen:check` | Regenerate everything from `contracts/`; the check fails if generated files are stale |
+| `task contracts:lint` / `contracts:breaking` | Spectral lint of the OpenAPI; `oasdiff breaking` against `main` |
 | `bash scripts/setup-cloud.sh` | Install/verify the toolchain (cloud sessions, or a fresh Linux box) |
 
 Config is environment variables; copy `.env.example` to `.env`. Per-service rules: `services/game/CLAUDE.md`, `services/accounts/CLAUDE.md`.
@@ -116,7 +125,6 @@ Config is environment variables; copy `.env.example` to `.env`. Per-service rule
 - One issue → one branch → one PR that says `Closes #<n>`.
 - Use the skills below to go from idea → spec → tickets → TDD implementation → review. Ask `/ask-matt` if unsure which skill fits.
 - Cloud sessions: see "Cloud sessions" below.
-- The GitHub repo uses the **SHA-256** git object format. A local clone needs a recent git (2.45+ recommended); if a tool fails with "mismatched algorithms" or "does not support this repository's hash algorithm", that is why.
 
 ### Skill cheat sheet
 

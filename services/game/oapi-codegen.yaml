@@ -1,0 +1,7 @@
+# Generates Go types and a net/http ServeMux server interface from the
+# TypeSpec-emitted OpenAPI. Run through `task gen`, never by hand.
+package: api
+output: internal/api/api.gen.go
+generate:
+  models: true
+  std-http-server: true

@@ -84,7 +84,16 @@ install_dotnet() {
 
 install_pnpm
 install_dotnet
-# Later: TypeSpec compiler (pnpm, from contracts/package.json), added by story #3.
+
+# TypeSpec compiler, Spectral and the TS generators come from contracts/typespec/package.json;
+# the Go generators (oapi-codegen, go-jsonschema, oasdiff) are `go tool` entries in services/game/go.mod.
+install_contracts_deps() {
+  if have pnpm && [ -f contracts/typespec/package.json ]; then
+    log "installing contracts toolchain (pnpm)"
+    (cd contracts/typespec && pnpm install --frozen-lockfile) || warn "pnpm install in contracts/typespec failed"
+  fi
+}
+install_contracts_deps
 
 # --- Summary ---------------------------------------------------------------
 missing=0

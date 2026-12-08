@@ -1,0 +1,11 @@
+# Lint for the TypeSpec-generated OpenAPI. Run: task contracts:lint
+extends: ['spectral:oas']
+rules:
+  # We have no tags yet; add them when the APIs grow.
+  operation-tag-defined: off
+  operation-tags: off
+  # Servers are localhost placeholders until deploy (Stage 2).
+  oas3-api-servers: off
+  # TypeSpec emits no contact/license block.
+  info-contact: off
+  info-description: warn

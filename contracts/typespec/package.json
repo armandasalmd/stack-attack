@@ -1,0 +1,21 @@
+{
+  "name": "stack-attack-contracts",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "description": "TypeSpec contract sources and TS codegen. See docs/adr/0004.",
+  "scripts": {
+    "compile": "tsp compile . --warn-as-error",
+    "lint": "spectral lint ../openapi/*.yaml --ruleset ../.spectral.yaml --fail-severity=warn"
+  },
+  "devDependencies": {
+    "@stoplight/spectral-cli": "6.17.1",
+    "@typespec/compiler": "1.18.1",
+    "@typespec/http": "1.18.0",
+    "@typespec/json-schema": "1.18.0",
+    "@typespec/openapi": "1.18.0",
+    "@typespec/openapi3": "1.18.0",
+    "json-schema-to-typescript": "16.0.0",
+    "openapi-typescript": "7.13.0"
+  }
+}

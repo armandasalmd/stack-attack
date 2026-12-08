@@ -1,0 +1,40 @@
+openapi: 3.1.0
+info:
+  title: Stack Attack Game API
+  version: 0.1.0
+  description: HTTP API of the Go game service. WebSocket messages live in realtime.tsp.
+tags: []
+paths:
+  /healthz:
+    get:
+      operationId: getGameHealth
+      description: Liveness probe.
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+components:
+  schemas:
+    Health:
+      type: object
+      required:
+        - status
+        - service
+      properties:
+        status:
+          type: string
+          enum:
+            - ok
+          description: Always `ok` while the service is up.
+        service:
+          type: string
+          description: Name of the service that answered, e.g. `game`.
+      description: Response of `GET /healthz` on every service.
+servers:
+  - url: http://localhost:8080
+    description: Local
+    variables: {}
