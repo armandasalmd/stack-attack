@@ -31,7 +31,7 @@ tasks:
     desc: Run the .NET accounts service (http://localhost:8081, docs at /scalar)
     dir: services/accounts
     cmds:
-      - dotnet run --project src/Accounts.Api
+      - dotnet run --project Accounts.Api
 
   test:
     desc: Run all tests

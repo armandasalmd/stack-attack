@@ -3,10 +3,10 @@ FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
 # Only the API project is restored and published; tests never enter the image build.
 COPY Directory.Build.props ./
-COPY src/Accounts.Api/Accounts.Api.csproj src/Accounts.Api/
-RUN dotnet restore src/Accounts.Api
-COPY src/ src/
-RUN dotnet publish src/Accounts.Api -c Release -o /out --no-restore
+COPY Accounts.Api/Accounts.Api.csproj Accounts.Api/
+RUN dotnet restore Accounts.Api
+COPY Accounts.Api/ Accounts.Api/
+RUN dotnet publish Accounts.Api -c Release -o /out --no-restore
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0
 WORKDIR /app

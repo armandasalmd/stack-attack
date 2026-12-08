@@ -4,10 +4,6 @@
     <Platform Name="x64" />
     <Platform Name="x86" />
   </Configurations>
-  <Folder Name="/src/">
-    <Project Path="src/Accounts.Api/Accounts.Api.csproj" />
-  </Folder>
-  <Folder Name="/tests/">
-    <Project Path="tests/Accounts.Api.Tests/Accounts.Api.Tests.csproj" />
-  </Folder>
+  <Project Path="Accounts.Api/Accounts.Api.csproj" />
+  <Project Path="Accounts.Api.Tests/Accounts.Api.Tests.csproj" />
 </Solution>
