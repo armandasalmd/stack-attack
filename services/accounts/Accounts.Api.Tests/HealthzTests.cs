@@ -16,4 +16,16 @@ public class HealthzTests(WebApplicationFactory<Program> factory) : IClassFixtur
         var body = await response.Content.ReadAsStringAsync();
         Assert.Contains("\"status\":\"ok\"", body);
     }
+
+    [Theory]
+    [InlineData("/openapi/accounts.yaml")]
+    [InlineData("/scalar")]
+    public async Task Docs_are_served(string path)
+    {
+        var client = factory.CreateClient();
+
+        var response = await client.GetAsync(path);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
 }

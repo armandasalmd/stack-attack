@@ -1,0 +1,25 @@
+name: game
+on:
+  pull_request:
+    paths: ['services/game/**', 'contracts/**', '.github/workflows/game.yml']
+  push:
+    branches: [main]
+    paths: ['services/game/**', 'contracts/**', '.github/workflows/game.yml']
+permissions:
+  contents: read
+jobs:
+  game:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/game
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: services/game/go.mod
+          cache-dependency-path: services/game/go.sum
+      - run: test -z "$(gofmt -l .)"
+      - run: go vet ./...
+      - run: go test ./...
+      - run: go build ./...

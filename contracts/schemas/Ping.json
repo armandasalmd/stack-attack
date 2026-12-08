@@ -1,0 +1,20 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "Ping.json",
+    "type": "object",
+    "properties": {
+        "type": {
+            "type": "string",
+            "const": "ping"
+        },
+        "sentAt": {
+            "type": "integer",
+            "description": "Sender clock in milliseconds since the Unix epoch."
+        }
+    },
+    "required": [
+        "type",
+        "sentAt"
+    ],
+    "description": "Keep-alive; either side may send it."
+}

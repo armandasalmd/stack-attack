@@ -1,0 +1,3 @@
+# @scarf/scarf (pulled in by Spectral) only sends install telemetry; never run it.
+allowBuilds:
+  '@scarf/scarf': false

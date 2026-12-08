@@ -33,6 +33,74 @@ tasks:
     cmds:
       - dotnet run --project Accounts.Api
 
+  gen:
+    desc: Regenerate everything from contracts/ (TypeSpec -> OpenAPI + JSON Schema -> Go and TS)
+    cmds:
+      - task: gen:contracts
+      - task: gen:go
+      - task: gen:accounts
+      - task: gen:web
+
+  gen:contracts:
+    desc: Compile TypeSpec to contracts/openapi and contracts/schemas
+    dir: contracts/typespec
+    cmds:
+      - pnpm install --frozen-lockfile
+      - pnpm compile
+
+  gen:go:
+    desc: Generate Go types, server interface and the embedded spec for services/game
+    dir: services/game
+    cmds:
+      - go tool oapi-codegen -config oapi-codegen.yaml ../../contracts/openapi/Game.openapi.yaml
+      - go tool go-jsonschema -p realtime --resolve-extension json --tags json --capitalization ID -o internal/realtime/messages.gen.go ../../contracts/schemas/ServerHello.json ../../contracts/schemas/Ping.json
+      - cp ../../contracts/openapi/Game.openapi.yaml internal/docs/openapi.yaml
+
+  gen:accounts:
+    desc: Copy the OpenAPI the accounts service serves in Scalar
+    dir: services/accounts
+    cmds:
+      - cp ../../contracts/openapi/Accounts.openapi.yaml Accounts.Api/openapi/accounts.yaml
+
+  gen:web:
+    desc: Generate TS types for apps/web
+    dir: contracts/typespec
+    cmds:
+      - pnpm install --frozen-lockfile
+      - pnpm exec openapi-typescript ../openapi/Game.openapi.yaml -o ../../apps/web/src/gen/game.ts
+      - pnpm exec openapi-typescript ../openapi/Accounts.openapi.yaml -o ../../apps/web/src/gen/accounts.ts
+      - pnpm exec json2ts -i ../schemas/ServerMessage.json -o ../../apps/web/src/gen/realtime.ts --format=false --cwd ../schemas
+
+  gen:check:
+    desc: Fail if generated code is out of date (run in CI)
+    cmds:
+      - task: gen
+      - cmd: |
+          if [ -n "$(git status --porcelain -- contracts apps/web/src/gen services/game/internal services/accounts/Accounts.Api/openapi)" ]; then
+            git status --short -- contracts apps/web/src/gen services/game/internal services/accounts/Accounts.Api/openapi
+            echo "Generated files are stale: run 'task gen' and commit the result." >&2
+            exit 1
+          fi
+
+  contracts:lint:
+    desc: Spectral lint of the generated OpenAPI
+    dir: contracts/typespec
+    cmds:
+      - pnpm install --frozen-lockfile
+      - pnpm lint
+
+  contracts:breaking:
+    desc: oasdiff breaking-change check against main (oasdiff is pinned as a Go tool)
+    cmds:
+      - |
+        git fetch -q origin main
+        for f in Game Accounts; do
+          mkdir -p .tmp-base
+          git show "origin/main:contracts/openapi/$f.openapi.yaml" > ".tmp-base/$f.yaml" 2>/dev/null || { echo "$f: no base spec on main, skipping"; continue; }
+          go tool -C services/game oasdiff breaking "$PWD/.tmp-base/$f.yaml" "$PWD/contracts/openapi/$f.openapi.yaml" --fail-on ERR
+        done
+        rm -f .tmp-base/*.yaml
+
   test:
     desc: Run all tests
     cmds:

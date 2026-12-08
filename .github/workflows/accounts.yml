@@ -1,0 +1,25 @@
+name: accounts
+on:
+  pull_request:
+    paths: ['services/accounts/**', 'contracts/**', '.github/workflows/accounts.yml']
+  push:
+    branches: [main]
+    paths: ['services/accounts/**', 'contracts/**', '.github/workflows/accounts.yml']
+permissions:
+  contents: read
+jobs:
+  accounts:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/accounts
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet build --configuration Release
+      - run: dotnet test --configuration Release --no-build
+      # The service serves the TypeSpec-generated spec as-is; fail if its copy drifted from contracts/.
+      - name: OpenAPI served by accounts matches the contract
+        run: diff ../../contracts/openapi/Accounts.openapi.yaml Accounts.Api/openapi/accounts.yaml

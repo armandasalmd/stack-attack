@@ -7,7 +7,9 @@ afterEach(() => vi.unstubAllGlobals())
 
 describe('checkGameHealth', () => {
   it('is ok when /healthz answers 200', async () => {
-    const f = vi.fn().mockResolvedValue({ ok: true })
+    const f = vi
+      .fn()
+      .mockResolvedValue({ ok: true, json: async () => ({ status: 'ok', service: 'game' }) })
     expect(await checkGameHealth('http://x', f as unknown as typeof fetch)).toBe('ok')
     expect(f).toHaveBeenCalledWith('http://x/healthz')
   })
@@ -22,7 +24,12 @@ describe('checkGameHealth', () => {
 
 describe('App', () => {
   it('shows the game service status', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true }))
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValue({ ok: true, json: async () => ({ status: 'ok', service: 'game' }) }),
+    )
     render(<App />)
     expect(await screen.findByText('Game service is up')).toBeTruthy()
   })

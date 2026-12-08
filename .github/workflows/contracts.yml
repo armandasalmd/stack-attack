@@ -1,0 +1,51 @@
+name: contracts
+on:
+  pull_request:
+    paths:
+      - 'contracts/**'
+      - 'apps/web/src/gen/**'
+      - 'services/game/internal/api/**'
+      - 'services/game/internal/realtime/**'
+      - 'services/game/internal/docs/**'
+      - 'services/accounts/Accounts.Api/openapi/**'
+      - 'Taskfile.yml'
+      - '.github/workflows/contracts.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'contracts/**'
+      - 'apps/web/src/gen/**'
+      - 'services/game/internal/api/**'
+      - 'services/game/internal/realtime/**'
+      - 'services/game/internal/docs/**'
+      - 'services/accounts/Accounts.Api/openapi/**'
+      - 'Taskfile.yml'
+      - '.github/workflows/contracts.yml'
+permissions:
+  contents: read
+jobs:
+  contracts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # oasdiff compares against origin/main
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: services/game/go.mod
+          cache-dependency-path: services/game/go.sum
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.26.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: contracts/typespec/pnpm-lock.yaml
+      - uses: go-task/setup-task@v1
+        with:
+          version: 3.55.0
+      # Compiles TypeSpec (warnings are errors), regenerates every consumer and fails on any diff.
+      - run: task gen:check
+      - run: task contracts:lint
+      - run: task contracts:breaking

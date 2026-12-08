@@ -1,0 +1,13 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "ServerMessage.json",
+    "anyOf": [
+        {
+            "$ref": "ServerHello.json"
+        },
+        {
+            "$ref": "Ping.json"
+        }
+    ],
+    "description": "Union of every message the server sends."
+}
