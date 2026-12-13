@@ -170,7 +170,7 @@ Project-level servers live in `.mcp.json` at the repo root, so local, OpenCode a
 | Server | Package | Use it for |
 | --- | --- | --- |
 | `playwright` | `@playwright/mcp` | Drive the web app (`task dev:web`, `:5173`), take screenshots, and later run a two-browser-context check of a full match. |
-| `context7` | `@upstash/context7-mcp` | Up-to-date library docs (Go, React, Vite, TypeSpec, later .NET). Use it instead of guessing API shapes. Add `use context7` to a prompt or ask for a library by name. |
+| `context7` | `@upstash/context7-mcp` | Up-to-date library docs (React, Vite, ASP.NET Core, EF Core, xUnit). Use it instead of guessing API shapes. Add `use context7` to a prompt or ask for a library by name. |
 
 - **Cloud sessions**: the environment's network policy must allow `npx` to fetch these packages (package managers allowed) and Context7 to reach its API host. Cloud sessions already ship Chromium; if Playwright MCP can't find a browser, point it at the installed one by adding `"--executable-path", "<path to chromium>"` to its `args` in a local, uncommitted override (find the path with `which chromium chromium-browser`), and consider `"--headless"` and `"--no-sandbox"`.
 - **Not now**: Figma (no design files), GitHub MCP (`gh` covers it; REST only in cloud), Postgres and Redis MCPs (add when those databases exist: Redis in Stage 2, Postgres in Stage 3).
