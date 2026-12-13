@@ -9,7 +9,8 @@
     "lint": "biome check .",
     "preview": "vite preview",
     "format": "biome check --write .",
-    "test": "vitest run"
+    "test": "vitest run",
+    "gen": "openapi-typescript ../../contracts/openapi/accounts.json -o src/gen/accounts.ts && openapi-typescript ../../contracts/openapi/game.json -o src/gen/game.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
@@ -30,6 +31,7 @@
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.0",
     "jsdom": "^31.0.1",
+    "openapi-typescript": "7.13.0",
     "typescript": "~7.0.2",
     "vite": "^8.4.0",
     "vitest": "^5.1.2"

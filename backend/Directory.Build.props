@@ -16,6 +16,18 @@
     <RootNamespace>StackAttack.$(MSBuildProjectName)</RootNamespace>
   </PropertyGroup>
 
+  <!--
+    Build-time OpenAPI documents (Microsoft.Extensions.ApiDescription.Server, referenced by each .Api
+    project that has one). Off for ordinary builds, Docker images and CI; `task gen` turns it on with
+    -p:OpenApiGenerateDocumentsOnBuild=true and Accounts.Api writes contracts/openapi/accounts.json.
+  -->
+  <PropertyGroup Condition="$(MSBuildProjectName.EndsWith('.Api'))">
+    <OpenApiGenerateDocumentsOnBuild Condition="'$(OpenApiGenerateDocumentsOnBuild)' == ''">false</OpenApiGenerateDocumentsOnBuild>
+    <OpenApiDocumentsDirectory>$(MSBuildThisFileDirectory)../contracts/openapi</OpenApiDocumentsDirectory>
+    <!-- 3.1: the build-time tool ignores the runtime OpenApiVersion setting, so pass it here too. -->
+    <OpenApiGenerateDocumentsOptions>--file-name $(MSBuildProjectName.Replace('.Api', '').ToLowerInvariant()) --openapi-version OpenApi3_1</OpenApiGenerateDocumentsOptions>
+  </PropertyGroup>
+
   <!-- Test projects are never packed into NuGet packages. -->
   <PropertyGroup Condition="$(MSBuildProjectName.Contains('.Tests'))">
     <IsPackable>false</IsPackable>

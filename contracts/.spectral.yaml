@@ -1,0 +1,16 @@
+# Spectral lint rules for the generated OpenAPI documents (contracts/openapi/*.json).
+# Run: npx @stoplight/spectral-cli lint contracts/openapi/*.json --ruleset contracts/.spectral.yaml
+# CI fails on errors; warnings are shown but do not fail the build.
+extends:
+  - spectral:oas
+
+rules:
+  # ASP.NET Core writes no servers or contact info: the base URL differs per environment and this
+  # is not a public API with a support contact.
+  oas3-api-servers: off
+  info-contact: off
+  info-description: off
+  # Every operation must be findable in Scalar and named in generated clients.
+  operation-operationId: error
+  operation-tags: error
+  operation-description: warn

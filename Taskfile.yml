@@ -77,6 +77,44 @@ tasks:
       - pnpm install --frozen-lockfile
       - pnpm lint
 
+  # Contracts (AGENTS.md, "Contract workflow"): the C# records are the source of truth.
+  gen:
+    desc: Regenerate OpenAPI documents and TS types from the C# DTOs and WebSocket messages
+    cmds:
+      - task: gen:openapi
+      - task: gen:messages
+      - task: gen:ts
+
+  gen:openapi:
+    desc: Build the .NET services and write contracts/openapi/<service>.json
+    cmds:
+      # Off in ordinary builds (backend/Directory.Build.props); turned on here.
+      - dotnet build backend/StackAttack.slnx -p:OpenApiGenerateDocumentsOnBuild=true
+
+  gen:messages:
+    desc: Generate TS types for the game WebSocket messages (Tapper) into apps/web/src/gen/game-messages
+    dir: backend
+    cmds:
+      - dotnet tool restore
+      # Start clean so a deleted record doesn't leave a stale file behind.
+      - rm -rf ../apps/web/src/gen/game-messages
+      - dotnet tapper --project game/Game.Messages/Game.Messages.csproj --output ../apps/web/src/gen/game-messages
+
+  gen:ts:
+    desc: Generate TS types for the REST APIs (openapi-typescript) into apps/web/src/gen
+    dir: apps/web
+    cmds:
+      - pnpm install --frozen-lockfile
+      - pnpm gen
+
+  gen:check:
+    desc: Fail if any generated file is stale (run by the contracts workflow)
+    cmds:
+      - task: gen
+      # Changed files show up in the diff; new files are untracked, so list those separately.
+      - git diff --exit-code -- contracts apps/web/src/gen
+      - test -z "$(git ls-files --others --exclude-standard -- contracts apps/web/src/gen)" || (echo "Untracked generated files:" && git ls-files --others --exclude-standard -- contracts apps/web/src/gen && exit 1)
+
   # .NET: backend/StackAttack.slnx holds every project, including backend/core.
   # The per-service tasks use the Game.slnx / Accounts.slnx in their folders.
   build:

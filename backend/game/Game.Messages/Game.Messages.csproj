@@ -1,5 +1,12 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- WebSocket message records (records only, no logic, no project references). Empty until story #3. -->
+  <!--
+    WebSocket message records: records only, System.Text.Json attributes only, no logic and no
+    project references. `task gen` turns them into TS in apps/web/src/gen/game-messages/ (Tapper).
+  -->
+  <ItemGroup>
+    <!-- Only the [TranspilationSource] marker attribute that tells Tapper which types to emit. -->
+    <PackageReference Include="Tapper" Version="1.15.2" />
+  </ItemGroup>
 
 </Project>
