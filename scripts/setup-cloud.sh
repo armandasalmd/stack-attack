@@ -10,7 +10,7 @@
 # - No secrets: never put tokens in here. In cloud sessions the GitHub proxy
 #   authenticates `gh` for you.
 #
-# Stories that add toolchains (Go version pin, .NET SDK, Node + pnpm, TypeSpec)
+# Stories that add toolchains (.NET SDK, Node + pnpm, TypeSpec)
 # extend the "Toolchains added by later stories" section below.
 
 set -uo pipefail
@@ -42,20 +42,15 @@ install_gh() {
 }
 
 # --- task (Taskfile runner, https://taskfile.dev) --------------------------
-# Built with `go install` because it only needs the Go module proxy, which the
-# cloud environment's default "package managers" allowlist reaches. GitHub
-# release downloads are not always allowed there. npm is the fallback.
+# Installed from npm (@go-task/cli) because the cloud environment's default
+# "package managers" allowlist reaches npm, while GitHub release downloads are
+# not always allowed there.
 install_task() {
   if have task; then log "task already installed: $(task --version)"; return; fi
-  if have go; then
-    log "installing task $TASK_VERSION with go install (about a minute)"
-    if GOBIN="$BIN_DIR" go install "github.com/go-task/task/v3/cmd/task@$TASK_VERSION"; then return; fi
-    warn "go install of task failed, trying npm"
-  fi
   if have npm; then
     npm install -g --silent "@go-task/cli@${TASK_VERSION#v}" || warn "npm install of task failed"
   else
-    warn "neither go nor npm is available, cannot install task"
+    warn "npm is not available, cannot install task"
   fi
 }
 
@@ -63,7 +58,6 @@ install_gh
 install_task
 
 # --- Toolchains ---------------------------------------------------------------
-# Go: pre-installed in cloud sessions; version is pinned by services/game/go.mod.
 # Node + pnpm: enable via corepack when pnpm is missing.
 install_pnpm() {
   if have pnpm; then log "pnpm already installed: $(pnpm --version)"; return; fi
@@ -88,7 +82,7 @@ install_dotnet
 
 # --- Summary ---------------------------------------------------------------
 missing=0
-for tool in git gh task go dotnet node pnpm; do
+for tool in git gh task dotnet node pnpm; do
   if have "$tool"; then
     log "ok: $tool -> $(command -v "$tool")"
   else
