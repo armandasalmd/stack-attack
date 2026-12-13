@@ -1,4 +1,6 @@
-# services/game: Go conventions
+# services/game: Go conventions (being replaced)
+
+> **The game service is moving to .NET** (ADR 0005). The Go skeleton below is deleted by the "Rewrite game service from Go to .NET" issue, which also replaces this file with .NET conventions (actor-per-match with `Channel<T>`, pure rules library, xUnit). Do not add new Go code.
 
 Root rules live in `../../AGENTS.md`. This file adds Go-specific conventions.
 
