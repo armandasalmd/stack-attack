@@ -1,6 +1,6 @@
 <Solution>
   <Folder Name="/core/">
-    <Project Path="../../core/StackAttack.Core.csproj" />
+    <Project Path="../core/StackAttack.Core.csproj" />
   </Folder>
   <Project Path="Game.Api/Game.Api.csproj" />
   <Project Path="Game.Messages/Game.Messages.csproj" />

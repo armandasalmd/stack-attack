@@ -1,0 +1,4 @@
+# The .NET images build with backend/ as context (projects reference core/ and the shared
+# Directory.Build.props). Keep local build output out of the context.
+**/bin/
+**/obj/

@@ -1,6 +1,6 @@
 <Project>
   <!--
-    Shared by every .NET project in the repo (core/ and services/*). MSBuild picks up the
+    Shared by every .NET project in backend/ (core/ and each service). MSBuild picks up the
     nearest Directory.Build.props walking up from each project, so keep this the only one.
   -->
   <PropertyGroup>

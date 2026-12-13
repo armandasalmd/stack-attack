@@ -69,7 +69,7 @@ install_pnpm() {
 }
 
 # --- .NET SDK ------------------------------------------------------------------
-# The services target net11.0 (root Directory.Build.props), so an 11.x SDK is required.
+# The services target net11.0 (backend/Directory.Build.props), so an 11.x SDK is required.
 # - apt first: works wherever a feed carries dotnet-sdk-11.0 (Ubuntu's own feed and
 #   packages.microsoft.com don't for Ubuntu 24.04 yet).
 # - Fallback: copy the SDK out of Microsoft's official SDK container image. The cloud

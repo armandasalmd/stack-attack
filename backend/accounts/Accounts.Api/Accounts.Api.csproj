@@ -6,7 +6,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\..\core\StackAttack.Core.csproj" />
+    <ProjectReference Include="..\..\core\StackAttack.Core.csproj" />
     <!-- Owns the REST DTO records, so the API and its callers use the same types. -->
     <ProjectReference Include="..\Accounts.Client\Accounts.Client.csproj" />
   </ItemGroup>

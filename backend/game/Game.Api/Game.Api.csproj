@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
 
   <ItemGroup>
-    <ProjectReference Include="..\..\..\core\StackAttack.Core.csproj" />
+    <ProjectReference Include="..\..\core\StackAttack.Core.csproj" />
     <ProjectReference Include="..\Game.Messages\Game.Messages.csproj" />
     <ProjectReference Include="..\Game.Rules\Game.Rules.csproj" />
   </ItemGroup>

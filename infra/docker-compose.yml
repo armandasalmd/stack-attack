@@ -5,9 +5,9 @@
 services:
   game:
     build:
-      # Repo root, because the project references core/ and the root Directory.Build.props.
-      context: ..
-      dockerfile: services/game/Dockerfile
+      # backend/, because the project references backend/core and backend/Directory.Build.props.
+      context: ../backend
+      dockerfile: game/Dockerfile
     ports:
       - '8080:8080'
     environment:
@@ -22,8 +22,8 @@ services:
 
   accounts:
     build:
-      context: ..
-      dockerfile: services/accounts/Dockerfile
+      context: ../backend
+      dockerfile: accounts/Dockerfile
     ports:
       - '8081:8080'
     healthcheck:

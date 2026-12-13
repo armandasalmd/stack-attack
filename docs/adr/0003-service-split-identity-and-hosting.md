@@ -9,7 +9,7 @@ Stack Attack is a product and also a vehicle for practising realtime work and mo
 
 ## Decision
 
-- **Three backend services**: `services/game` (.NET: rooms, lobbies, matches, all game rules; see ADR 0005), `services/accounts` (.NET: profiles, later friends and invites, keyed by Firebase uid) and `services/progression` (.NET: stats, XP, ranks, history, leaderboards). Social stays inside accounts until it needs splitting.
+- **Three backend services**: `backend/game` (.NET: rooms, lobbies, matches, all game rules; see ADR 0005), `backend/accounts` (.NET: profiles, later friends and invites, keyed by Firebase uid) and `backend/progression` (.NET: stats, XP, ranks, history, leaderboards). Social stays inside accounts until it needs splitting.
 - **Identity is external**: Firebase Authentication issues and manages tokens (anonymous guests, Google, email). The game and accounts services verify the JWTs locally; there is no identity service of our own (Stage 3).
 - **Each fact has one owner.** Other services store only the Firebase uid, with no cross-service foreign keys, and fetch names and avatars through a batch lookup or events.
 - **Free tiers, plain containers**: ASP.NET Core minimal APIs (not Azure Functions), each service in its own Docker image, so `docker compose` runs what is deployed. Host on a scale-to-zero container service or one small VM with a free-tier Postgres. Deployment itself is Stage 2.
