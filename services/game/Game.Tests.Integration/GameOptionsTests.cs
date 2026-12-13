@@ -1,13 +1,17 @@
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Options;
+using StackAttack.Core.Configuration;
+using StackAttack.Game.Api;
 
-namespace Game.Api.Tests;
+namespace StackAttack.Game.Tests.Integration;
 
 public class GameOptionsTests
 {
     private static GameOptions Load(params (string Key, string? Value)[] settings) =>
-        GameOptions.From(new ConfigurationBuilder()
+        new ConfigurationBuilder()
             .AddInMemoryCollection(settings.Select(s => KeyValuePair.Create(s.Key, s.Value)))
-            .Build());
+            .Build()
+            .LoadServiceOptions<GameOptions>();
 
     [Fact]
     public void Defaults_when_nothing_is_set()
@@ -34,6 +38,25 @@ public class GameOptionsTests
 
         Assert.Equal(":9999", options.Addr);
         Assert.Equal("https://play.example", options.AllowedOrigin);
+    }
+
+    [Fact]
+    public void Variables_without_the_prefix_are_ignored()
+    {
+        var options = Load(("ADDR", ":1234"), ("ACCOUNTS_ADDR", ":4321"));
+
+        Assert.Equal(":8080", options.Addr);
+    }
+
+    [Theory]
+    [InlineData("8080")]
+    [InlineData("localhost")]
+    [InlineData(":port")]
+    public void Invalid_addr_fails_validation(string addr)
+    {
+        var error = Assert.Throws<OptionsValidationException>(() => Load(("GAME_ADDR", addr)));
+
+        Assert.Contains("GAME_ADDR", error.Message);
     }
 
     [Theory]

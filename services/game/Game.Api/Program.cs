@@ -1,24 +1,20 @@
-using Game.Api;
-using Microsoft.Extensions.Options;
+using StackAttack.Core.Configuration;
+using StackAttack.Core.Http;
+using StackAttack.Game.Api;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Options pattern: bind GAME_* settings once, inject IOptions<GameOptions> wherever needed.
-var options = GameOptions.From(builder.Configuration);
-builder.Services.AddSingleton<IOptions<GameOptions>>(
-    Options.Create(options));
+// Options pattern: load and validate GAME_* settings once (registered as IOptions<GameOptions>
+// for injection), and use them right away for the listen address.
+var options = builder.Services.AddServiceOptions<GameOptions>(builder.Configuration);
 builder.WebHost.UseUrls(options.ListenUrl());
 
 var app = builder.Build();
 
 // Lets the web app (a different origin) call this service from the browser.
-app.Use(async (context, next) =>
-{
-    context.Response.Headers.AccessControlAllowOrigin = options.AllowedOrigin;
-    await next();
-});
+app.UseAllowedOrigin(options.AllowedOrigin);
 
-app.MapGet("/healthz", () => Results.Ok(new { status = "ok", service = "game" }));
+app.MapHealthz("game");
 
 app.Run();
 

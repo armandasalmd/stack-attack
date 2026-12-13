@@ -36,8 +36,7 @@ tasks:
   test:
     desc: Run all tests
     cmds:
-      - task: test:game
-      - task: test:accounts
+      - dotnet test AllServices.slnx
       - task: test:web
 
   test:game:
@@ -59,8 +58,7 @@ tasks:
   lint:
     desc: Lint and format-check all projects
     cmds:
-      - task: lint:game
-      - task: lint:accounts
+      - dotnet format AllServices.slnx --verify-no-changes
       - task: lint:web
 
   lint:game:
@@ -79,9 +77,10 @@ tasks:
       - pnpm install --frozen-lockfile
       - pnpm lint
 
+  # .NET: AllServices.slnx (repo root) holds every project, including core/.
+  # The per-service tasks use the Game.slnx / Accounts.slnx in their folders.
   build:
     desc: Build all projects with their native tools
     cmds:
-      - cd services/game && dotnet build
-      - cd services/accounts && dotnet build
+      - dotnet build AllServices.slnx
       - cd apps/web && pnpm install --frozen-lockfile && pnpm build

@@ -1,9 +1,8 @@
 <Solution>
-  <Configurations>
-    <Platform Name="Any CPU" />
-    <Platform Name="x64" />
-    <Platform Name="x86" />
-  </Configurations>
+  <Folder Name="/core/">
+    <Project Path="../../core/StackAttack.Core.csproj" />
+  </Folder>
   <Project Path="Accounts.Api/Accounts.Api.csproj" />
-  <Project Path="Accounts.Api.Tests/Accounts.Api.Tests.csproj" />
+  <Project Path="Accounts.Client/Accounts.Client.csproj" />
+  <Project Path="Accounts.Tests.Integration/Accounts.Tests.Integration.csproj" />
 </Solution>

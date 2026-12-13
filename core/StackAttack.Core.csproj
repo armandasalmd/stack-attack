@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Shared plumbing for every .NET service: options loading and validation, /healthz, CORS.
+    Never domain models, game rules or request/response DTOs (see core/CLAUDE.md, ADR 0006).
+  -->
+  <ItemGroup>
+    <!-- The ASP.NET Core shared framework (hosting, routing, options, configuration). No NuGet needed. -->
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+</Project>

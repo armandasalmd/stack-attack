@@ -20,6 +20,7 @@ Contracts are code-first C# records: ASP.NET Core emits OpenAPI for REST, and th
 
 ```
 apps/web/              React + Vite SPA
+core/                  shared .NET plumbing (options, health checks, CORS)
 services/game/         .NET game room engine and API
 services/accounts/     .NET profiles + friends            (health check only until Stage 3)
 services/progression/  .NET progression                  (Stage 4)

@@ -1,0 +1,9 @@
+# The .NET services build with the repo root as context (their projects reference core/ and the
+# root Directory.Build.props). Allow-list only what those builds need; everything else
+# (apps/, .git/, docs/, node_modules) stays out of the context. apps/web builds from its own folder.
+*
+!Directory.Build.props
+!core/
+!services/
+**/bin/
+**/obj/

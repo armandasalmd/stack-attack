@@ -33,7 +33,7 @@ Boundaries and contracts:
 - **Tokens**: Firebase ID tokens are standard JWTs. Game and accounts each verify them locally (signature via Google's public keys, issuer, audience, expiry); nobody calls Firebase or accounts per request. Browsers can't set headers on a WebSocket, so the client sends the token as its first message and the game service closes the socket if it is missing or invalid. In Stages 1–2 there is no auth, only a local guest ID, behind a small "identify the player" interface in the game service so the swap is small.
 - **FE ↔ .NET REST**: code-first. Request/response DTOs are plain C# records with DataAnnotations (validated by minimal APIs, `AddValidation()`). `Microsoft.AspNetCore.OpenApi` writes `openapi.json` at build time into `contracts/openapi/`; the file is committed. The web app generates TS types from it (openapi-typescript or Orval) into `apps/web/src/gen/`.
 - **FE ↔ game**: raw WebSockets with `System.Text.Json`. Messages are C# records in `services/game/Game.Messages` (records only, no logic). A C# to TS tool (Tapper, see ADR 0005) generates TS types into `apps/web/src/gen/game-messages/`; generated files are committed.
-- **Service ↔ service**: plain HTTP REST. The called service owns a `<Name>.Client` project holding its DTO records and a small typed `HttpClient` wrapper; callers reference it. No client code generation.
+- **Service ↔ service**: plain HTTP REST. The called service owns a `<Name>.Client` project holding its DTO records and a small typed `HttpClient` wrapper; callers reference it. No client code generation. Only accounts has one today (`Accounts.Client`); there is no `Game.Client` because nothing calls game over HTTP.
 - **Async events** (Stage 4): C# records in a records-only project shared by publisher and consumers, decided in an ADR then.
 - API docs are served with **Scalar** from the generated OpenAPI. Spectral lints it and oasdiff checks breaking changes in CI.
 - **No Protobuf, Buf or gRPC.**
@@ -43,8 +43,9 @@ Boundaries and contracts:
 ```
 apps/web/              React + Vite SPA
 apps/android/          TWA or Capacitor wrapper (later)
-services/game/         .NET game service (rules library + host)
-services/accounts/     .NET accounts service (profiles + friends)
+core/                  StackAttack.Core: shared .NET plumbing only (options, /healthz, CORS; see core/CLAUDE.md)
+services/game/         .NET game service: Game.Api, Game.Messages, Game.Rules, Game.Rules.Tests, Game.Tests.Integration
+services/accounts/     .NET accounts service: Accounts.Api, Accounts.Client, Accounts.Tests.Integration
 services/progression/  .NET progression service (later)
 contracts/             generated OpenAPI documents (committed), events later
 infra/                 docker-compose.yml, deploy/
@@ -54,9 +55,13 @@ scripts/               repo scripts (e.g. setup-cloud.sh)
 .claude/skills/        Matt Pocock's skills, committed
 GLOSSARY.md            domain language
 Taskfile.yml           root task runner (task gen / up / test)
+AllServices.slnx       every .NET project; each service also has its own <Name>.slnx
+Directory.Build.props  shared .NET settings (net11.0, nullable, implicit usings, warnings as errors)
 ```
 
 Folders appear as their stage needs them. Per-service `AGENTS.md`/`CLAUDE.md` files are added when each service folder is created.
+
+.NET layout (ADR 0006): each service folder holds `<Name>.Api` (the host), `<Name>.Client` only if another service calls it (DTO records and a typed `HttpClient`; references nothing in the repo) and `<Name>.Tests.Integration` (`WebApplicationFactory`), plus any service-specific projects. Root namespaces are `StackAttack.<Project>` (e.g. `StackAttack.Accounts.Api`); folder, csproj and assembly names keep the plain project name. `.Api` projects reference `core/StackAttack.Core.csproj`; `Game.Rules` and `Game.Messages` reference nothing. The Dockerfiles build from the repo root (`docker build -f services/<name>/Dockerfile .`).
 
 ## Legacy reference
 
@@ -101,13 +106,13 @@ Run from the repo root (task is installed by `scripts/setup-cloud.sh`).
 | --- | --- |
 | `task up` / `task down` | Build and run web (`:3000`), game (`:8080`) and accounts (`:8081`) with docker compose; stop them |
 | `task dev:web` / `dev:game` / `dev:accounts` | Run one project natively with hot reload (web `:5173`, game `:8080`, accounts `:8081`, docs at `/scalar`) |
-| `task test` | `dotnet test` (game, accounts), `pnpm test` (also `test:game`, `test:accounts`, `test:web`) |
-| `task lint` | `dotnet format --verify-no-changes`, Biome (`biome check`) |
-| `task build` | `dotnet build`, `pnpm build` |
+| `task test` | `dotnet test AllServices.slnx`, `pnpm test` (also `test:game`, `test:accounts`, `test:web`) |
+| `task lint` | `dotnet format AllServices.slnx --verify-no-changes`, Biome (`biome check`) |
+| `task build` | `dotnet build AllServices.slnx`, `pnpm build` |
 | `task gen` / `task gen:check` | Regenerate OpenAPI and TS types from the C# DTOs and messages; check nothing generated is stale *(not yet defined, story #3)* |
 | `bash scripts/setup-cloud.sh` | Install/verify the toolchain (cloud sessions, or a fresh Linux box) |
 
-Config is environment variables; copy `.env.example` to `.env`. Per-service rules: `services/game/CLAUDE.md`, `services/accounts/CLAUDE.md`.
+Config is environment variables; copy `.env.example` to `.env`. Per-project rules: `services/game/CLAUDE.md`, `services/accounts/CLAUDE.md`, `core/CLAUDE.md`.
 
 ## Workflow
 
