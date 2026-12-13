@@ -36,7 +36,7 @@ Folders appear as their stage needs them.
 
 ## Run it
 
-Needs Docker, [task](https://taskfile.dev), and for native work .NET 10 and Node 22 + pnpm (`bash scripts/setup-cloud.sh` helps on a fresh box).
+Needs Docker, [task](https://taskfile.dev), and for native work .NET 11 and Node 22 + pnpm (`bash scripts/setup-cloud.sh` helps on a fresh box).
 
 ```bash
 cp .env.example .env
