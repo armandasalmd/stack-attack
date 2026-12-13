@@ -1,12 +1,11 @@
-# 5. Build the game service in .NET (C# everywhere on the backend)
+# 5. Game service architecture: ASP.NET Core host, actor per match
 
-- **Status**: Accepted for the language and hosting model. **Proposed** for the realtime transport and the shared contracts package (open for the owner, sections 6 and 7).
+- **Status**: Accepted for the hosting model and match architecture. **Proposed** for the realtime transport and the shared contracts package (open for the owner, sections 6 and 7).
 - **Date**: 2026-12-13
-- **Supersedes** the Go parts of ADR 0002 and ADR 0003.
 
 ## Context
 
-ADR 0003 made `services/game` a Go service so the repo could practise Go realtime work. The owner has decided to build it in .NET instead: one backend language, one toolchain, and deeper .NET practice for interviews. Today the Go service is only a skeleton (`/healthz`, config, a Dockerfile), so the switch is cheap now and gets more expensive with every Stage 1 issue.
+`services/game` holds authoritative match state and all game rules, with long-lived connections. All backend services are C#: one language, one SDK and toolchain, and deep .NET practice for interviews. We need to choose how the service is hosted, how matches are modelled, and how the realtime transport and shared models work.
 
 ## Decision
 
@@ -34,7 +33,7 @@ ADR 0003 made `services/game` a Go service so the repo could practise Go realtim
 
 ### 5. Contracts stay contract-first
 
-- TypeSpec stays the source: OpenAPI for HTTP, JSON Schema for WebSocket messages and events. The Go codegen (`oapi-codegen`, `go-jsonschema`) goes away and generated C# replaces it (see section 7). TS codegen is unchanged.
+- TypeSpec stays the source: OpenAPI for HTTP, JSON Schema for WebSocket messages and events. C# and TS code are generated from them (see section 7).
 - No Protobuf, gRPC or Buf (unchanged).
 
 ### 6. Realtime transport (Proposed, open for the owner)
@@ -60,15 +59,13 @@ All services are now C#, so the generated models can be shared or duplicated:
 
 ## Alternatives considered
 
-- **Stay with Go**: the original plan, rejected by the owner (one language and toolchain, more .NET depth).
 - **Azure Functions**: wrong fit for stateful realtime.
 - **Orleans**: stretch alternative later.
 - **Locks or `ConcurrentDictionary` only**: simpler to start, but turn logic races are exactly what the actor model avoids.
 
 ## Consequences
 
-- The backend is all C#: one SDK, `dotnet format`, xUnit, one CI shape. The Go toolchain, `go.mod`, oapi-codegen and go-jsonschema are removed.
-- The "Go practice" half of the repo goal becomes realtime and concurrency in .NET (`Channel<T>`, `BackgroundService`, async streams).
+- The backend is all C#: one SDK, `dotnet format`, xUnit, one CI shape.
+- Realtime and concurrency practice is in .NET (`Channel<T>`, `BackgroundService`, async streams).
 - Free-tier hosting is unchanged: still plain containers.
-- The Go-to-WASM stretch idea is dropped; any rule previews would come from the server.
-- Follow-up work: the rewrite issue (port the Go skeleton, remove Go code and CI) and the edited Stage 0 and Stage 1 issues.
+- Follow-up work: the Stage 0 and Stage 1 issues build on this.
