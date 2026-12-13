@@ -1,0 +1,75 @@
+# 5. Game service architecture: ASP.NET Core host, actor per match
+
+- **Status**: Accepted
+- **Date**: 2026-12-13
+
+## Context
+
+`services/game` holds authoritative match state and all game rules, with long-lived connections. All backend services are C#: one language, one SDK and toolchain, and deep .NET practice for interviews. We need to choose how the service is hosted, how matches are modelled, and how realtime messages and shared types work.
+
+## Decision
+
+### 1. The game service is ASP.NET Core: one long-running minimal API host
+
+- **Not Azure Functions.** A match needs authoritative in-memory state and long-lived connections. Functions are short-lived, stateless and scale to zero between calls, which is the opposite. (Durable Entities could hold state but add cost and ceremony for no gain.) This also matches ADR 0003: plain containers that `docker compose` runs.
+- **Not Orleans for now.** Virtual actors would fit matches well, but it is one more framework to learn and it solves scale-out problems we do not have. Noted as a stretch alternative after Stage 2.
+- Minimal APIs for HTTP (`/healthz`, docs), the host's WebSocket support for realtime.
+
+### 2. Each match is an actor
+
+- A `Match` owns its state and a `Channel<T>` inbox of intents. A single `Task` reads the inbox in a loop and applies one intent at a time, so there are **no locks** around match state.
+- A `MatchManager` singleton is the registry (room code to match). It creates, finds and removes matches, behind an interface so tests can fake it.
+- A `BackgroundService` handles timeouts, abandoned matches and cleanup (Stage 2 reconnect/resume builds on it).
+- Connections are thin: a socket loop parses messages and posts intents to the match inbox; outbound messages are written from a per-connection `Channel<T>`. No rules in the socket layer.
+
+### 3. The rules engine is a pure class library
+
+- `Game.Rules` has no I/O, no clock, and no randomness it does not receive (inject a seeded random). It takes state plus an intent and returns new state plus events, or an error. Thorough xUnit tests target it.
+- Game rules live only in the game service (hard rule 1 stays). Rule code is **not** shared with accounts or progression, and never with the frontend.
+
+### 4. State storage
+
+- In-memory first (Stage 1), behind a small store interface so Redis (Stage 2) is just another implementation. Postgres stays owned by accounts and progression (Stage 3+).
+
+### 5. Contracts are code-first C# records
+
+There is no separate contract language and no C# code generation. The C# types are the source of truth and the generators run from them.
+
+- **REST** (accounts, and any game HTTP endpoints): DTOs are plain records with DataAnnotations, validated by minimal APIs (`AddValidation()` in .NET 10). `Microsoft.AspNetCore.OpenApi` emits `openapi.json` at build time into `contracts/openapi/`; the file is committed, served by Scalar, linted with Spectral and diffed with oasdiff in CI. The web app generates TS from it (openapi-typescript or Orval). The OpenAPI document is language-neutral, so a non-.NET consumer could still be generated from it later.
+- **Service to service**: the called service owns a `<Name>.Client` project with its DTO records and a thin typed `HttpClient` wrapper (hand-written, or Refit). Callers reference the project.
+- **WebSocket**: see sections 6 and 7.
+- No Protobuf, gRPC or Buf.
+
+### 6. Realtime transport: raw WebSockets with `System.Text.Json`
+
+Decided. SignalR would give groups, reconnect and fallbacks for free, but it replaces the plain message envelope (one `type` discriminator, a first-message identify step) with hub methods, and the TS client would be tied to `@microsoft/signalr`. Raw WebSockets keep the wire format exactly what the records say and teach the protocol. Sockets sit behind a small `IConnection` abstraction so match actors do not care which transport is used.
+
+### 7. WebSocket message models and TS generation
+
+- Messages are C# records in a **`Game.Messages`** class library: records and enums only, `System.Text.Json` attributes only, no logic, no reference to `Game.Rules` or `Game.Api`. It is referenced by `Game.Api` and by the generator step. Accounts and other services do not reference it.
+- Each message carries a `type` discriminator string. The envelope and polymorphic handling are done with `System.Text.Json` (`JsonPolymorphic` / `JsonDerivedType`) on the server.
+- **Tool: Tapper** (`Tapper.Generator`, a local dotnet tool, records supported, honours `JsonPropertyName`, requires .NET 10 or 11, so it fits our SDK). It reads `Game.Messages` and writes TS into **`apps/web/src/gen/game-messages/`**; generated files are committed and `task gen:check` fails if they are stale. Because it is a monorepo, the generator reads the project directly: no NuGet feed, no intermediate schema.
+- **Known gap to verify first** (acceptance step of the WebSocket skeleton issue): Tapper's docs do not mention discriminated unions or literal types. If a clean `type`-discriminated TS union cannot be produced, the fallback is a ~30 line hand-written `protocol.ts` in the web app that maps each `type` value to its generated interface, guarded by a test, or switching to Reinforced.Typings (fluent configuration). TypeGen (jburzynski) was rejected for now because its latest release targets .NET 11 and its docs show class-per-file output.
+
+### 8. Where models live, in short
+
+| Kind | Home | Consumed by | TS output |
+| --- | --- | --- | --- |
+| REST DTOs | `<Name>.Client` (e.g. `Accounts.Client`) | the owning API and calling services | from `contracts/openapi/<name>.json` to `apps/web/src/gen/` |
+| WebSocket messages | `services/game/Game.Messages` | `Game.Api` only | `apps/web/src/gen/game-messages/` via Tapper |
+| Events (Stage 4) | a records-only project, decided then | publisher and consumers | none |
+
+All three are records-only projects: if a type needs behaviour it belongs in the owning service.
+
+## Alternatives considered
+
+- **Azure Functions**: wrong fit for stateful realtime.
+- **Orleans**: stretch alternative later.
+- **Locks or `ConcurrentDictionary` only**: simpler to start, but turn logic races are exactly what the actor model avoids.
+
+## Consequences
+
+- The backend is all C#: one SDK, `dotnet format`, xUnit, one CI shape.
+- Realtime and concurrency practice is in .NET (`Channel<T>`, `BackgroundService`, async streams).
+- Free-tier hosting is unchanged: still plain containers.
+- Follow-up work: the Stage 0 and Stage 1 issues build on this.

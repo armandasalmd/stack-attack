@@ -14,5 +14,5 @@ The card game's own rules and vocabulary are not designed yet; they will be adde
 | **Intent** | A message from a client asking to do something (e.g. play a card). The server validates it against the rules and may reject it. | move, action (when meaning the client's request) |
 | **Legal moves** | The set of intents the server says the current player may send right now. The frontend only offers these. | valid actions |
 | **Match state** | The authoritative state of a match, held by the game service. Clients receive views of it. | game state on the client |
-| **Contract** | A TypeSpec / JSON Schema definition in `contracts/` from which code is generated. | shared types, DTO library |
+| **Contract** | A boundary type written as a C# record (REST DTO or WebSocket message) from which OpenAPI and TS types are generated. | shared types, DTO library |
 | **Stage** | One of the delivery stages 0–5 in `AGENTS.md`. Issues carry a `stage-N` label. | phase, milestone |

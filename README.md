@@ -1,6 +1,6 @@
 # Stack Attack
 
-A multiplayer card game for the browser and phone. Create a room, share the code with a friend and play in real time. The game server (Go, WebSockets) owns the rules and the match state; the React web app renders it; further backend services will add accounts, progression and leaderboards. It is also a deliberate backend-engineering showcase: contract-first APIs, realtime concurrency, messaging and observability, built with a visible AI-assisted workflow.
+A multiplayer card game for the browser and phone. Create a room, share the code with a friend and play in real time. The game server (.NET, WebSockets) owns the rules and the match state; the React web app renders it; further backend services will add accounts, progression and leaderboards. It is also a deliberate backend-engineering showcase: contract-first APIs, realtime concurrency, messaging and observability, built with a visible AI-assisted workflow.
 
 Status: Stage 0 (foundations). Nothing playable yet.
 
@@ -9,21 +9,21 @@ Status: Stage 0 (foundations). Nothing playable yet.
 | Part | Tech | Role |
 | --- | --- | --- |
 | Frontend | React + Vite + TypeScript (SPA, no Next.js) | Renders match state, sends intents, shows the legal moves the server sends. Mobile-first, later a PWA. |
-| Game room engine | Go (stdlib `net/http`, WebSockets) | Authoritative match state and **all** game rules. |
+| Game room engine | .NET (ASP.NET Core minimal API, WebSockets; ADR 0005) | Authoritative match state and **all** game rules. |
 | Identity | Firebase Authentication | Issues and manages tokens (guests, Google, email). No identity service of our own. |
 | Accounts service | .NET minimal API, Postgres | Profiles and friends, keyed by the Firebase uid (Stage 3). |
 | Progression service | .NET, Postgres | Stats, XP, ranks, match history, leaderboards (Stage 4). |
 
-Contracts between parts are written first (TypeSpec to OpenAPI for REST, JSON Schema for WebSocket messages), and the clients and types are generated from them.
+Contracts are code-first C# records: ASP.NET Core emits OpenAPI for REST, and the web app's TypeScript types are generated from the OpenAPI and from the WebSocket message records.
 
 ## Repository layout
 
 ```
 apps/web/              React + Vite SPA
-services/game/         Go game room engine and API
+services/game/         .NET game room engine and API
 services/accounts/     .NET profiles + friends            (health check only until Stage 3)
 services/progression/  .NET progression                  (Stage 4)
-contracts/             TypeSpec sources, generated OpenAPI, JSON Schemas, events
+contracts/             generated OpenAPI documents, events later
 gen/                   generated clients and types
 infra/                 docker-compose.yml, deploy/
 docs/adr/              architecture decision records
@@ -36,7 +36,7 @@ Folders appear as their stage needs them.
 
 ## Run it
 
-Needs Docker, [task](https://taskfile.dev), and for native work Go 1.24, .NET 10 and Node 22 + pnpm (`bash scripts/setup-cloud.sh` helps on a fresh box).
+Needs Docker, [task](https://taskfile.dev), and for native work .NET 10 and Node 22 + pnpm (`bash scripts/setup-cloud.sh` helps on a fresh box).
 
 ```bash
 cp .env.example .env

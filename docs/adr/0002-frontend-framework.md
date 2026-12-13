@@ -5,7 +5,7 @@
 
 ## Context
 
-The backend is Go (realtime, authoritative rules) and .NET (accounts, progression). The game screen is a fully client-side, WebSocket-driven UI. We also want a PWA (Stage 2) and an Android TWA (Stage 5), and cheap hosting.
+The backend is .NET: a realtime game service with authoritative rules, plus accounts and progression. The game screen is a fully client-side, WebSocket-driven UI. We also want a PWA (Stage 2) and an Android TWA (Stage 5), and cheap hosting.
 
 ## Decision
 
@@ -24,6 +24,6 @@ We will build `apps/web` as a single-page app with React, Vite and TypeScript, m
 
 - A static build is the simplest base for the PWA and the Android TWA, and deploys almost for free.
 - No SSR/SEO. If marketing pages are ever needed, they can be a separate small static site.
-- The browser calls the Go and .NET services directly, so they need CORS configured (the game service reads `GAME_ALLOWED_ORIGIN`).
+- The browser calls the .NET services directly, so they need CORS configured (the game service reads `GAME_ALLOWED_ORIGIN`).
 - Biome has fewer rules than ESLint and no third-party plugins. If we later need ESLint-only rules (for example type-aware ones), supersede this ADR; Biome can be kept as the formatter.
 - Biome is independent of the TypeScript compiler version, so `apps/web` stays on the TypeScript 7 the Vite template ships.

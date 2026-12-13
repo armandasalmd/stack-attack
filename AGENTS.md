@@ -9,17 +9,17 @@ A multiplayer card game: a mobile-responsive web app first, then an installable 
 The repo has two equal goals:
 
 1. **Ship a playable product.**
-2. **Practise in-demand backend skills** (contract-first APIs, Go realtime and concurrency, modern .NET, messaging, observability, CI/CD). The repo is interview material, so keep code idiomatic, decisions recorded and the AI workflow visible.
+2. **Practise in-demand backend skills** (contract-first APIs, realtime and concurrency in .NET, modern .NET, messaging, observability, CI/CD). The repo is interview material, so keep code idiomatic, decisions recorded and the AI workflow visible.
 
-The owner is new to Go and rusty on .NET. Prefer simple, well-explained choices over clever ones, and explain non-obvious code in comments or the PR body.
+The owner is rusty on .NET. Prefer simple, well-explained choices over clever ones, and explain non-obvious code in comments or the PR body.
 
 ## Target architecture
 
 | Part | Tech | Role |
 | --- | --- | --- |
 | `apps/web` | React + Vite + TypeScript SPA (no Next.js) | Renders state, sends intents, shows the legal moves the server sends. |
-| `services/game` | Go | Realtime WebSockets. Authoritative match state and **all** game rules. |
-| Rooms and lobbies | Go (inside `services/game`) | Rooms and lobbies live in the game service, not a separate one (a lobby turns into a match on the same socket). Emoji and waves are plain realtime messages. |
+| `services/game` | .NET (ASP.NET Core minimal API, long-running host; see ADR 0005) | Realtime WebSockets. Authoritative match state and **all** game rules. Each match is an actor (`Channel<T>` inbox, one `Task`); a `MatchManager` registry plus a `BackgroundService` for timeouts. Rules are a pure class library with xUnit tests. |
+| Rooms and lobbies | .NET (inside `services/game`) | Rooms and lobbies live in the game service, not a separate one (a lobby turns into a match on the same socket). Emoji and waves are plain realtime messages. |
 | Identity | Firebase Authentication (external) | Issues and manages tokens: email/password, Google, anonymous guests. We run no identity service. Stage 3. |
 | `services/accounts` | .NET (ASP.NET Core minimal APIs, EF Core) | Profiles (username, display name, avatar, settings) keyed by the Firebase uid, plus friends and invites. Stage 3. |
 | `services/progression` | .NET | Stats, XP, ranks, match history, leaderboards. Consumes `MatchFinished`. Stage 4. |
@@ -30,12 +30,12 @@ Three backend services: **game**, **accounts** (including friends) and **progres
 
 Boundaries and contracts:
 
-- **Tokens**: Firebase ID tokens are standard JWTs. Go and .NET each verify them locally (signature via Google's public keys, issuer, audience, expiry); nobody calls Firebase or accounts per request. Browsers can't set headers on a WebSocket, so the client sends the token as its first message and Go closes the socket if it is missing or invalid. In Stages 1–2 there is no auth, only a local guest ID, behind a small "identify the player" interface in Go so the swap is small.
-- **FE ↔ .NET**: REST, OpenAPI. TS client generated (openapi-typescript / Orval).
-- **FE ↔ Go**: WebSocket JSON messages defined by JSON Schema; TS types and Go structs generated.
-- **.NET ↔ Go**: plain HTTP REST with OpenAPI (oapi-codegen for Go, Kiota/NSwag for C#).
-- **Async events**: JSON Schema / AsyncAPI.
-- HTTP contracts are written in **TypeSpec** and compiled to OpenAPI. API docs are served with **Scalar**. Spectral lints OpenAPI; oasdiff checks breaking changes in CI.
+- **Tokens**: Firebase ID tokens are standard JWTs. Game and accounts each verify them locally (signature via Google's public keys, issuer, audience, expiry); nobody calls Firebase or accounts per request. Browsers can't set headers on a WebSocket, so the client sends the token as its first message and the game service closes the socket if it is missing or invalid. In Stages 1–2 there is no auth, only a local guest ID, behind a small "identify the player" interface in the game service so the swap is small.
+- **FE ↔ .NET REST**: code-first. Request/response DTOs are plain C# records with DataAnnotations (validated by minimal APIs, `AddValidation()`). `Microsoft.AspNetCore.OpenApi` writes `openapi.json` at build time into `contracts/openapi/`; the file is committed. The web app generates TS types from it (openapi-typescript or Orval) into `apps/web/src/gen/`.
+- **FE ↔ game**: raw WebSockets with `System.Text.Json`. Messages are C# records in `services/game/Game.Messages` (records only, no logic). A C# to TS tool (Tapper, see ADR 0005) generates TS types into `apps/web/src/gen/game-messages/`; generated files are committed.
+- **Service ↔ service**: plain HTTP REST. The called service owns a `<Name>.Client` project holding its DTO records and a small typed `HttpClient` wrapper; callers reference it. No client code generation.
+- **Async events** (Stage 4): C# records in a records-only project shared by publisher and consumers, decided in an ADR then.
+- API docs are served with **Scalar** from the generated OpenAPI. Spectral lints it and oasdiff checks breaking changes in CI.
 - **No Protobuf, Buf or gRPC.**
 
 ### Monorepo layout
@@ -43,11 +43,10 @@ Boundaries and contracts:
 ```
 apps/web/              React + Vite SPA
 apps/android/          TWA or Capacitor wrapper (later)
-services/game/         Go game service
+services/game/         .NET game service (rules library + host)
 services/accounts/     .NET accounts service (profiles + friends)
 services/progression/  .NET progression service (later)
-contracts/             TypeSpec sources + generated OpenAPI, JSON Schemas, events
-gen/                   generated clients/types
+contracts/             generated OpenAPI documents (committed), events later
 infra/                 docker-compose.yml, deploy/
 docs/adr/              architecture decision records
 docs/agents/           config for the agent skills (issue tracker, labels, domain docs)
@@ -65,7 +64,7 @@ Folders appear as their stage needs them. Per-service `AGENTS.md`/`CLAUDE.md` fi
 
 - Local sessions: the sibling folders `../luggage-game` and `../luggage-game-api`. `.claude/settings.json` allows reading them and denies edits. No other sibling folder is allowed.
 - Cloud sessions: both repos are attached to the project as extra repos.
-- Never write to them and never copy code wholesale. Stack Attack is built from scratch; port ideas in a PR, written fresh. Game rules live only in Go.
+- Never write to them and never copy code wholesale. Stack Attack is built from scratch; port ideas in a PR, written fresh. Game rules live only in the game service.
 - Use the `explore-legacy` skill to read them.
 
 ## Cost and hosting
@@ -74,24 +73,24 @@ This is a pet project, so run it on free tiers. Services are plain containers (m
 
 ## Hard rules
 
-1. **Game rules live only in Go** (`services/game`). Never duplicate rule logic in the frontend or in .NET. The frontend renders state, sends intents and receives legal moves from the server.
-2. **Shared contracts, not shared code.** Services share only the generated artefacts from `contracts/`.
-3. **Boundary changes start in `contracts/`.** Edit the TypeSpec / JSON Schema source, regenerate, and update every consumer **in the same PR**.
+1. **Game rules live only in the game service** (`services/game`, a pure rules library). Never duplicate rule logic in the frontend or in other services, and never share rule code. The frontend renders state, sends intents and receives legal moves from the server.
+2. **Contracts are code, not logic.** Boundary types are C# records in dedicated contract projects (`<Name>.Client`, `Game.Messages`) with no behaviour. Nothing else is shared between services; rule code is never shared.
+3. **Boundary changes start at the C# DTO or message record.** Change the record, run `task gen` (regenerates `contracts/openapi/*.json` and the TS types), commit the generated files, and update every consumer **in the same PR**.
 4. **Respect stage order** (below). Don't build a later stage's features early unless the issue asks for it.
 5. **Never commit secrets.** Only `.env.example` files with placeholder values. Keep production configs and anti-cheat heuristics out of the repo.
 6. **PRs into `main`, even solo.** Keep `main` clean; no direct pushes.
 7. **Record significant decisions as ADRs** in `docs/adr/` (see ADR 0001).
-8. Idiomatic code per language; native tooling per language (`go`, `dotnet`, `pnpm`). No Turborepo/Nx.
+8. Idiomatic code per language; native tooling per language (`dotnet`, `pnpm`). No Turborepo/Nx.
 
 ## Stages
 
 Playable first. Work on the current stage unless an issue says otherwise.
 
-0. **Foundations**: skeleton, Taskfile, docker-compose, contracts generating Go + TS, per-project GitHub Actions, agent docs. *(current)*
-1. **Playable game**: Go WS server, match rooms, authoritative in-memory state; lobby (create/join by code or link), board, card interactions, responsive UI; guest ID stored locally, no auth; thorough Go rules unit tests. Done when two people can play a full match in browsers.
+0. **Foundations**: skeleton, Taskfile, docker-compose, OpenAPI and TS type generation (`task gen`), per-project GitHub Actions, agent docs. *(current)*
+1. **Playable game**: game service WS server (.NET), match rooms, authoritative in-memory state; lobby (create/join by code or link), board, card interactions, responsive UI; guest ID stored locally, no auth; thorough xUnit rules tests. Done when two people can play a full match in browsers.
 2. **Robust and installable**: reconnect/resume, timeouts, abandoned games, Redis match state, PWA, first cheap deploy.
-3. **.NET services**: Firebase Authentication for identity (anonymous guests link to Google/email accounts and keep the same uid), accounts service with Postgres + EF Core profiles and friends, Firebase JWTs validated by Go.
-4. **Events**: Go publishes `MatchFinished`; .NET progression consumes (stats, history, XP, ranks, leaderboards); outbox pattern, idempotent consumers; matchmaking.
+3. **.NET services**: Firebase Authentication for identity (anonymous guests link to Google/email accounts and keep the same uid), accounts service with Postgres + EF Core profiles and friends, Firebase JWTs validated by the game service.
+4. **Events**: The game service publishes `MatchFinished`; .NET progression consumes (stats, history, XP, ranks, leaderboards); outbox pattern, idempotent consumers; matchmaking.
 5. **Polish**: OpenTelemetry end to end, per-service CI/CD, Android TWA to Play Store, rate limiting, anti-cheat, k6 load tests.
 
 ## Commands
@@ -102,10 +101,10 @@ Run from the repo root (task is installed by `scripts/setup-cloud.sh`).
 | --- | --- |
 | `task up` / `task down` | Build and run web (`:3000`), game (`:8080`) and accounts (`:8081`) with docker compose; stop them |
 | `task dev:web` / `dev:game` / `dev:accounts` | Run one project natively with hot reload (web `:5173`, game `:8080`, accounts `:8081`, docs at `/scalar`) |
-| `task test` | `go test`, `dotnet test`, `pnpm test` (also `test:game`, `test:accounts`, `test:web`) |
-| `task lint` | `gofmt` + `go vet`, `dotnet format --verify-no-changes`, Biome (`biome check`) |
-| `task build` | `go build ./...`, `dotnet build`, `pnpm build` |
-| `task gen` | Regenerate code from `contracts/` *(not yet defined, story #3)* |
+| `task test` | `dotnet test` (game, accounts), `pnpm test` (also `test:game`, `test:accounts`, `test:web`) |
+| `task lint` | `dotnet format --verify-no-changes`, Biome (`biome check`) |
+| `task build` | `dotnet build`, `pnpm build` |
+| `task gen` / `task gen:check` | Regenerate OpenAPI and TS types from the C# DTOs and messages; check nothing generated is stale *(not yet defined, story #3)* |
 | `bash scripts/setup-cloud.sh` | Install/verify the toolchain (cloud sessions, or a fresh Linux box) |
 
 Config is environment variables; copy `.env.example` to `.env`. Per-service rules: `services/game/CLAUDE.md`, `services/accounts/CLAUDE.md`.
@@ -181,5 +180,5 @@ Project-level servers live in `.mcp.json` at the repo root, so local, OpenCode a
   ```
 
   (or **Choose file** and pick `scripts/setup-cloud.sh`). Keep the environment's network level at **Limited** with **Allow package managers** on.
-- The script is idempotent and always exits 0, so a flaky install never blocks the session; it prints a summary of what's missing. Stories that add toolchains (Go, .NET SDK, Node + pnpm, TypeSpec) extend it.
+- The script is idempotent and always exits 0, so a flaky install never blocks the session; it prints a summary of what's missing. Stories that add toolchains (.NET SDK, Node + pnpm, Tapper) extend it.
 - In cloud sessions the GitHub proxy rejects GraphQL, so `gh issue` / `gh pr` fail. Use the `gh api` REST calls listed in `docs/agents/issue-tracker.md`.
