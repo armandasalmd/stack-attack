@@ -159,6 +159,18 @@ Single-context: `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents
 - Update: `npx skills@latest update -p`, review the diff, commit in a PR. Add newly published skills with `npx skills@latest add mattpocock/skills -a claude-code --copy -s <name>`.
 - Local edits to a skill are allowed (they're meant to be adapted), but note them in the PR because an update will overwrite them.
 
+## MCP servers
+
+Project-level servers live in `.mcp.json` at the repo root, so local, OpenCode and cloud sessions share them. Keep the list short: every server adds tool schemas to the context. No secrets in the file; if one is ever needed, use `${VAR}` expansion. Both packages are version-pinned; bump the pin deliberately in a PR.
+
+| Server | Package | Use it for |
+| --- | --- | --- |
+| `playwright` | `@playwright/mcp` | Drive the web app (`task dev:web`, `:5173`), take screenshots, and later run a two-browser-context check of a full match. |
+| `context7` | `@upstash/context7-mcp` | Up-to-date library docs (Go, React, Vite, TypeSpec, later .NET). Use it instead of guessing API shapes. Add `use context7` to a prompt or ask for a library by name. |
+
+- **Cloud sessions**: the environment's network policy must allow `npx` to fetch these packages (package managers allowed) and Context7 to reach its API host. Cloud sessions already ship Chromium; if Playwright MCP can't find a browser, point it at the installed one by adding `"--executable-path", "<path to chromium>"` to its `args` in a local, uncommitted override (find the path with `which chromium chromium-browser`), and consider `"--headless"` and `"--no-sandbox"`.
+- **Not now**: Figma (no design files), GitHub MCP (`gh` covers it; REST only in cloud), Postgres and Redis MCPs (add when those databases exist: Redis in Stage 2, Postgres in Stage 3).
+
 ## Cloud sessions (Claude Code on the web)
 
 - Point the cloud environment at the setup script: at [claude.ai/code](https://claude.ai/code), edit the environment → **Setup script** → paste:
