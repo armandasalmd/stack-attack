@@ -14,7 +14,7 @@ Status: Stage 0 (foundations). Nothing playable yet.
 | Accounts service | .NET minimal API, Postgres | Profiles and friends, keyed by the Firebase uid (Stage 3). |
 | Progression service | .NET, Postgres | Stats, XP, ranks, match history, leaderboards (Stage 4). |
 
-Contracts between parts are written first (TypeSpec to OpenAPI for REST, JSON Schema for WebSocket messages), and the clients and types are generated from them.
+Contracts are code-first C# records: ASP.NET Core emits OpenAPI for REST, and the web app's TypeScript types are generated from the OpenAPI and from the WebSocket message records.
 
 ## Repository layout
 
@@ -23,7 +23,7 @@ apps/web/              React + Vite SPA
 services/game/         .NET game room engine and API
 services/accounts/     .NET profiles + friends            (health check only until Stage 3)
 services/progression/  .NET progression                  (Stage 4)
-contracts/             TypeSpec sources, generated OpenAPI, JSON Schemas, events
+contracts/             generated OpenAPI documents, events later
 gen/                   generated clients and types
 infra/                 docker-compose.yml, deploy/
 docs/adr/              architecture decision records

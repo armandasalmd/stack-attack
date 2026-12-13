@@ -7,7 +7,7 @@
 
 Stack Attack is built largely with AI agents across many short sessions (Claude Code CLI, cloud sessions, OpenCode). An agent starting a session has no memory of why earlier choices were made, so without a written record it will happily re-open settled questions or quietly contradict them. The repo is also interview material: being able to show _why_ the architecture looks the way it does matters as much as the code.
 
-Several decisions are already made (.NET for every backend service, TypeSpec contracts, no gRPC) and several are open (RabbitMQ vs NATS, ASP.NET Identity vs external OIDC, TWA vs Capacitor, hosting, game rules).
+Several decisions are already made (.NET for every backend service, code-first C# contracts, no gRPC) and several are open (RabbitMQ vs NATS, ASP.NET Identity vs external OIDC, TWA vs Capacitor, hosting, game rules).
 
 ## Decision
 

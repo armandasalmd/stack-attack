@@ -1,11 +1,11 @@
 # 5. Game service architecture: ASP.NET Core host, actor per match
 
-- **Status**: Accepted for the hosting model and match architecture. **Proposed** for the realtime transport and the shared contracts package (open for the owner, sections 6 and 7).
+- **Status**: Accepted
 - **Date**: 2026-12-13
 
 ## Context
 
-`services/game` holds authoritative match state and all game rules, with long-lived connections. All backend services are C#: one language, one SDK and toolchain, and deep .NET practice for interviews. We need to choose how the service is hosted, how matches are modelled, and how the realtime transport and shared models work.
+`services/game` holds authoritative match state and all game rules, with long-lived connections. All backend services are C#: one language, one SDK and toolchain, and deep .NET practice for interviews. We need to choose how the service is hosted, how matches are modelled, and how realtime messages and shared types work.
 
 ## Decision
 
@@ -31,31 +31,35 @@
 
 - In-memory first (Stage 1), behind a small store interface so Redis (Stage 2) is just another implementation. Postgres stays owned by accounts and progression (Stage 3+).
 
-### 5. Contracts stay contract-first
+### 5. Contracts are code-first C# records
 
-- TypeSpec stays the source: OpenAPI for HTTP, JSON Schema for WebSocket messages and events. C# and TS code are generated from them (see section 7).
-- No Protobuf, gRPC or Buf (unchanged).
+There is no separate contract language and no C# code generation. The C# types are the source of truth and the generators run from them.
 
-### 6. Realtime transport (Proposed, open for the owner)
+- **REST** (accounts, and any game HTTP endpoints): DTOs are plain records with DataAnnotations, validated by minimal APIs (`AddValidation()` in .NET 10). `Microsoft.AspNetCore.OpenApi` emits `openapi.json` at build time into `contracts/openapi/`; the file is committed, served by Scalar, linted with Spectral and diffed with oasdiff in CI. The web app generates TS from it (openapi-typescript or Orval). The OpenAPI document is language-neutral, so a non-.NET consumer could still be generated from it later.
+- **Service to service**: the called service owns a `<Name>.Client` project with its DTO records and a thin typed `HttpClient` wrapper (hand-written, or Refit). Callers reference the project.
+- **WebSocket**: see sections 6 and 7.
+- No Protobuf, gRPC or Buf.
 
-| | Raw WebSockets + `System.Text.Json` | SignalR |
-| --- | --- | --- |
-| Contract | Exact: one JSON envelope with a `type` discriminator, defined by JSON Schema, identical on both ends. Matches issues #6 and #8 as written. | Hub methods plus payload classes. JSON Schema can describe payloads, but method names fall outside it, so the contract is weaker. |
-| TS client | Small typed wrapper over `WebSocket`; we write reconnect and backoff (needed for Stage 2 anyway). | `@microsoft/signalr` gives reconnect, groups and fallbacks for free. |
-| Server effort | More plumbing: receive loop, framing, close handling, backpressure. Good learning. | Much less: groups for rooms, connection lifetime handled. |
-| Auth (Stage 3) | First-message token, as in AGENTS.md. | Access token on connect, a different flow. |
-| Interview value | Shows protocol understanding. | A well-known .NET realtime skill. |
+### 6. Realtime transport: raw WebSockets with `System.Text.Json`
 
-**Recommendation: raw WebSockets with `System.Text.Json`.** The project already chose a JSON Schema message contract with a discriminated envelope, a first-message identify step and a generated typed client; SignalR would replace most of that. The transport sits behind a small `IConnection` abstraction, so match actors do not care and a later move to SignalR only touches the socket layer. **If the owner prefers less plumbing over contract exactness, pick SignalR. This is the open question.**
+Decided. SignalR would give groups, reconnect and fallbacks for free, but it replaces the plain message envelope (one `type` discriminator, a first-message identify step) with hub methods, and the TS client would be tied to `@microsoft/signalr`. Raw WebSockets keep the wire format exactly what the records say and teach the protocol. Sockets sit behind a small `IConnection` abstraction so match actors do not care which transport is used.
 
-### 7. Shared contracts package (Proposed, open for the owner)
+### 7. WebSocket message models and TS generation
 
-All services are now C#, so the generated models can be shared or duplicated:
+- Messages are C# records in a **`Game.Messages`** class library: records and enums only, `System.Text.Json` attributes only, no logic, no reference to `Game.Rules` or `Game.Api`. It is referenced by `Game.Api` and by the generator step. Accounts and other services do not reference it.
+- Each message carries a `type` discriminator string. The envelope and polymorphic handling are done with `System.Text.Json` (`JsonPolymorphic` / `JsonDerivedType`) on the server.
+- **Tool: Tapper** (`Tapper.Generator`, a local dotnet tool, records supported, honours `JsonPropertyName`, requires .NET 10 or 11, so it fits our SDK). It reads `Game.Messages` and writes TS into **`apps/web/src/gen/game-messages/`**; generated files are committed and `task gen:check` fails if they are stale. Because it is a monorepo, the generator reads the project directly: no NuGet feed, no intermediate schema.
+- **Known gap to verify first** (acceptance step of the WebSocket skeleton issue): Tapper's docs do not mention discriminated unions or literal types. If a clean `type`-discriminated TS union cannot be produced, the fallback is a ~30 line hand-written `protocol.ts` in the web app that maps each `type` value to its generated interface, guarded by a test, or switching to Reinforced.Typings (fluent configuration). TypeGen (jburzynski) was rejected for now because its latest release targets .NET 11 and its docs show class-per-file output.
 
-- **A. One generated `StackAttack.Contracts` class library** (models only, produced by `task gen` from `contracts/`, committed, consumed by project reference inside the monorepo, no NuGet feed). Pros: no duplicated generated types, a published event and its consumer use literally the same type, contract breaks show up as compile errors. Cons: every service rebuilds on a contract change (they do anyway in one atomic PR), and it is a tempting place to drop helpers.
-- **B. Per-service generated clients and models** (each service generates only what it uses). Pros: strict independence, the most literal reading of "contracts, not code". Cons: duplicated models, more generated code, several copies of each event type.
+### 8. Where models live, in short
 
-**Recommendation: A, with strict rules.** The package holds generated types only: no hand-written logic, nothing about rules, regenerated and never edited. Anything hand-written lives in the owning service. HTTP clients between services (Stage 3, Kiota or NSwag) stay per consumer and reuse the shared models. The frontend still gets its own generated TS. If sharing hurts independent deployment later, falling back to B is mechanical because the code is regenerable.
+| Kind | Home | Consumed by | TS output |
+| --- | --- | --- | --- |
+| REST DTOs | `<Name>.Client` (e.g. `Accounts.Client`) | the owning API and calling services | from `contracts/openapi/<name>.json` to `apps/web/src/gen/` |
+| WebSocket messages | `services/game/Game.Messages` | `Game.Api` only | `apps/web/src/gen/game-messages/` via Tapper |
+| Events (Stage 4) | a records-only project, decided then | publisher and consumers | none |
+
+All three are records-only projects: if a type needs behaviour it belongs in the owning service.
 
 ## Alternatives considered
 

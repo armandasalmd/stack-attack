@@ -23,7 +23,7 @@ Stack Attack is a product and also a vehicle for practising realtime work and mo
 
 ## Consequences
 
-- Services evolve and deploy independently and share only generated contracts.
+- Services evolve and deploy independently and share only contract records and generated artefacts.
 - Cross-service reads need a batch lookup or events, not joins.
 - We depend on Firebase for sign-in.
 - Details live in `AGENTS.md` (Target architecture, Cost and hosting).

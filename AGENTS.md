@@ -31,11 +31,11 @@ Three backend services: **game**, **accounts** (including friends) and **progres
 Boundaries and contracts:
 
 - **Tokens**: Firebase ID tokens are standard JWTs. Game and accounts each verify them locally (signature via Google's public keys, issuer, audience, expiry); nobody calls Firebase or accounts per request. Browsers can't set headers on a WebSocket, so the client sends the token as its first message and the game service closes the socket if it is missing or invalid. In Stages 1–2 there is no auth, only a local guest ID, behind a small "identify the player" interface in the game service so the swap is small.
-- **FE ↔ .NET**: REST, OpenAPI. TS client generated (openapi-typescript / Orval).
-- **FE ↔ game**: WebSocket JSON messages defined by JSON Schema; TS types and C# records generated. Transport (raw WebSockets vs SignalR) is recorded in ADR 0005.
-- **Service ↔ service**: plain HTTP REST with OpenAPI (Kiota/NSwag for C# clients). Generated C# models may live in one shared, generated-only `Contracts` library (ADR 0005, proposed); no hand-written shared code.
-- **Async events**: JSON Schema / AsyncAPI.
-- HTTP contracts are written in **TypeSpec** and compiled to OpenAPI. API docs are served with **Scalar**. Spectral lints OpenAPI; oasdiff checks breaking changes in CI.
+- **FE ↔ .NET REST**: code-first. Request/response DTOs are plain C# records with DataAnnotations (validated by minimal APIs, `AddValidation()`). `Microsoft.AspNetCore.OpenApi` writes `openapi.json` at build time into `contracts/openapi/`; the file is committed. The web app generates TS types from it (openapi-typescript or Orval) into `apps/web/src/gen/`.
+- **FE ↔ game**: raw WebSockets with `System.Text.Json`. Messages are C# records in `services/game/Game.Messages` (records only, no logic). A C# to TS tool (Tapper, see ADR 0005) generates TS types into `apps/web/src/gen/game-messages/`; generated files are committed.
+- **Service ↔ service**: plain HTTP REST. The called service owns a `<Name>.Client` project holding its DTO records and a small typed `HttpClient` wrapper; callers reference it. No client code generation.
+- **Async events** (Stage 4): C# records in a records-only project shared by publisher and consumers, decided in an ADR then.
+- API docs are served with **Scalar** from the generated OpenAPI. Spectral lints it and oasdiff checks breaking changes in CI.
 - **No Protobuf, Buf or gRPC.**
 
 ### Monorepo layout
@@ -46,8 +46,7 @@ apps/android/          TWA or Capacitor wrapper (later)
 services/game/         .NET game service (rules library + host)
 services/accounts/     .NET accounts service (profiles + friends)
 services/progression/  .NET progression service (later)
-contracts/             TypeSpec sources + generated OpenAPI, JSON Schemas, events
-gen/                   generated clients/types
+contracts/             generated OpenAPI documents (committed), events later
 infra/                 docker-compose.yml, deploy/
 docs/adr/              architecture decision records
 docs/agents/           config for the agent skills (issue tracker, labels, domain docs)
@@ -75,8 +74,8 @@ This is a pet project, so run it on free tiers. Services are plain containers (m
 ## Hard rules
 
 1. **Game rules live only in the game service** (`services/game`, a pure rules library). Never duplicate rule logic in the frontend or in other services, and never share rule code. The frontend renders state, sends intents and receives legal moves from the server.
-2. **Shared contracts, not shared code.** Services share only the generated artefacts from `contracts/`.
-3. **Boundary changes start in `contracts/`.** Edit the TypeSpec / JSON Schema source, regenerate, and update every consumer **in the same PR**.
+2. **Contracts are code, not logic.** Boundary types are C# records in dedicated contract projects (`<Name>.Client`, `Game.Messages`) with no behaviour. Nothing else is shared between services; rule code is never shared.
+3. **Boundary changes start at the C# DTO or message record.** Change the record, run `task gen` (regenerates `contracts/openapi/*.json` and the TS types), commit the generated files, and update every consumer **in the same PR**.
 4. **Respect stage order** (below). Don't build a later stage's features early unless the issue asks for it.
 5. **Never commit secrets.** Only `.env.example` files with placeholder values. Keep production configs and anti-cheat heuristics out of the repo.
 6. **PRs into `main`, even solo.** Keep `main` clean; no direct pushes.
@@ -87,7 +86,7 @@ This is a pet project, so run it on free tiers. Services are plain containers (m
 
 Playable first. Work on the current stage unless an issue says otherwise.
 
-0. **Foundations**: skeleton, Taskfile, docker-compose, contracts generating C# + TS, per-project GitHub Actions, agent docs. *(current)*
+0. **Foundations**: skeleton, Taskfile, docker-compose, OpenAPI and TS type generation (`task gen`), per-project GitHub Actions, agent docs. *(current)*
 1. **Playable game**: game service WS server (.NET), match rooms, authoritative in-memory state; lobby (create/join by code or link), board, card interactions, responsive UI; guest ID stored locally, no auth; thorough xUnit rules tests. Done when two people can play a full match in browsers.
 2. **Robust and installable**: reconnect/resume, timeouts, abandoned games, Redis match state, PWA, first cheap deploy.
 3. **.NET services**: Firebase Authentication for identity (anonymous guests link to Google/email accounts and keep the same uid), accounts service with Postgres + EF Core profiles and friends, Firebase JWTs validated by the game service.
@@ -105,7 +104,7 @@ Run from the repo root (task is installed by `scripts/setup-cloud.sh`).
 | `task test` | `dotnet test` (game, accounts), `pnpm test` (also `test:game`, `test:accounts`, `test:web`) |
 | `task lint` | `dotnet format --verify-no-changes`, Biome (`biome check`) |
 | `task build` | `dotnet build`, `pnpm build` |
-| `task gen` | Regenerate code from `contracts/` *(not yet defined, story #3)* |
+| `task gen` / `task gen:check` | Regenerate OpenAPI and TS types from the C# DTOs and messages; check nothing generated is stale *(not yet defined, story #3)* |
 | `bash scripts/setup-cloud.sh` | Install/verify the toolchain (cloud sessions, or a fresh Linux box) |
 
 Config is environment variables; copy `.env.example` to `.env`. Per-service rules: `services/game/CLAUDE.md`, `services/accounts/CLAUDE.md`.
@@ -169,5 +168,5 @@ Single-context: `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents
   ```
 
   (or **Choose file** and pick `scripts/setup-cloud.sh`). Keep the environment's network level at **Limited** with **Allow package managers** on.
-- The script is idempotent and always exits 0, so a flaky install never blocks the session; it prints a summary of what's missing. Stories that add toolchains (.NET SDK, Node + pnpm, TypeSpec) extend it.
+- The script is idempotent and always exits 0, so a flaky install never blocks the session; it prints a summary of what's missing. Stories that add toolchains (.NET SDK, Node + pnpm, Tapper) extend it.
 - In cloud sessions the GitHub proxy rejects GraphQL, so `gh issue` / `gh pr` fail. Use the `gh api` REST calls listed in `docs/agents/issue-tracker.md`.
