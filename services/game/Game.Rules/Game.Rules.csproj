@@ -2,7 +2,7 @@
 
   <!-- Pure game rules: no I/O, no clock, injected seeded random. Empty until Stage 1. -->
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFramework>net11.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>

@@ -68,12 +68,12 @@ install_pnpm() {
   have npm && npm install -g --silent pnpm || warn "could not install pnpm"
 }
 
-# .NET 10 SDK (current LTS) from the distro feed; the dotnet.microsoft.com
+# .NET 11 SDK from the distro feed; the dotnet.microsoft.com
 # installer is not reachable from the cloud environment's network allowlist.
 install_dotnet() {
   if have dotnet; then log "dotnet already installed: $(dotnet --version)"; return; fi
   log "installing .NET SDK 10 via apt"
-  { $SUDO apt-get update -qq && $SUDO apt-get install -y -qq dotnet-sdk-10.0; } || warn "could not install dotnet-sdk-10.0"
+  { $SUDO apt-get update -qq && $SUDO apt-get install -y -qq dotnet-sdk-11.0; } || warn "could not install dotnet-sdk-11.0"
 }
 
 install_pnpm
