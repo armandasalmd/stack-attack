@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+FROM mcr.microsoft.com/dotnet/sdk:11.0 AS build
 WORKDIR /src
 # Only the API project is restored and published; tests never enter the image build.
 COPY Directory.Build.props ./
@@ -8,7 +8,7 @@ RUN dotnet restore Accounts.Api
 COPY Accounts.Api/ Accounts.Api/
 RUN dotnet publish Accounts.Api -c Release -o /out --no-restore
 
-FROM mcr.microsoft.com/dotnet/aspnet:10.0
+FROM mcr.microsoft.com/dotnet/aspnet:11.0
 WORKDIR /app
 COPY --from=build /out .
 ENV ASPNETCORE_URLS=http://+:8080

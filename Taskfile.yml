@@ -1,6 +1,6 @@
 version: '3'
 
-# Root task runner. Native tooling per language (go, dotnet, pnpm); no Turborepo/Nx.
+# Root task runner. Native tooling per language (dotnet, pnpm); no Turborepo/Nx.
 # Run `task --list` to see everything.
 
 tasks:
@@ -22,10 +22,10 @@ tasks:
       - pnpm dev
 
   dev:game:
-    desc: Run the Go game service (http://localhost:8080)
+    desc: Run the .NET game service (http://localhost:8080)
     dir: services/game
     cmds:
-      - go run ./cmd/game
+      - dotnet run --project Game.Api
 
   dev:accounts:
     desc: Run the .NET accounts service (http://localhost:8081, docs at /scalar)
@@ -43,7 +43,7 @@ tasks:
   test:game:
     dir: services/game
     cmds:
-      - go test ./...
+      - dotnet test
 
   test:accounts:
     dir: services/accounts
@@ -66,8 +66,7 @@ tasks:
   lint:game:
     dir: services/game
     cmds:
-      - test -z "$(gofmt -l .)" || (gofmt -l . && exit 1)
-      - go vet ./...
+      - dotnet format --verify-no-changes
 
   lint:accounts:
     dir: services/accounts
@@ -83,6 +82,6 @@ tasks:
   build:
     desc: Build all projects with their native tools
     cmds:
-      - cd services/game && go build ./...
+      - cd services/game && dotnet build
       - cd services/accounts && dotnet build
       - cd apps/web && pnpm install --frozen-lockfile && pnpm build

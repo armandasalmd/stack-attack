@@ -115,7 +115,6 @@ Config is environment variables; copy `.env.example` to `.env`. Per-service rule
 - One issue → one branch → one PR that says `Closes #<n>`.
 - Use the skills below to go from idea → spec → tickets → TDD implementation → review. Ask `/ask-matt` if unsure which skill fits.
 - Cloud sessions: see "Cloud sessions" below.
-- The GitHub repo uses the **SHA-256** git object format. A local clone needs a recent git (2.45+ recommended); if a tool fails with "mismatched algorithms" or "does not support this repository's hash algorithm", that is why.
 
 ### Skill cheat sheet
 

@@ -13,11 +13,6 @@ Thumbs.db
 # Claude Code local-only settings
 .claude/settings.local.json
 
-# Go
-*.test
-*.out
-/services/game/bin/
-
 # .NET
 bin/
 obj/

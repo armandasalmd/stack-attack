@@ -11,7 +11,10 @@ services:
       GAME_ADDR: ':8080'
       GAME_ALLOWED_ORIGIN: '*'
     healthcheck:
-      test: ['CMD', '/game', 'healthcheck']
+      # The aspnet image has no curl/wget; use bash's /dev/tcp to check the port is open.
+      test: ['CMD-SHELL', 'exec 3<>/dev/tcp/127.0.0.1/8080 && printf "GET /healthz HTTP/1.0
+
+" >&3 && grep -q "200 OK" <&3']
       interval: 10s
       timeout: 3s
       retries: 3
