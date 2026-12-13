@@ -184,5 +184,6 @@ Project-level servers live in `.mcp.json` at the repo root, so local, OpenCode a
   ```
 
   (or **Choose file** and pick `scripts/setup-cloud.sh`). Keep the environment's network level at **Limited** with **Allow package managers** on.
-- The script is idempotent and always exits 0, so a flaky install never blocks the session; it prints a summary of what's missing. Stories that add toolchains (.NET SDK, Node + pnpm, Tapper) extend it.
+- The script is idempotent and always exits 0, so a flaky install never blocks the session; it prints a summary of what's missing.
+- The .NET 11 SDK isn't in the Ubuntu or Microsoft apt feeds yet and `builds.dotnet.microsoft.com` is blocked, so the script falls back to copying the SDK out of the `mcr.microsoft.com/dotnet/sdk:11.0` image (it starts the Docker daemon if needed and leaves it running for `task up`). Stories that add toolchains (.NET SDK, Node + pnpm, Tapper) extend it.
 - In cloud sessions the GitHub proxy rejects GraphQL, so `gh issue` / `gh pr` fail. Use the `gh api` REST calls listed in `docs/agents/issue-tracker.md`.
