@@ -1,0 +1,29 @@
+name: backend
+
+# Every .NET project (backend/core and each service) builds and tests together through
+# backend/StackAttack.slnx, so a change to the shared core or props is checked against every service.
+on:
+  pull_request:
+    paths:
+      - 'backend/**'
+      - '.github/workflows/backend.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'backend/**'
+      - '.github/workflows/backend.yml'
+
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '11.0.x'
+      - run: dotnet format StackAttack.slnx --verify-no-changes
+      - run: dotnet build StackAttack.slnx
+      - run: dotnet test StackAttack.slnx --no-build

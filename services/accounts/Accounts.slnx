@@ -1,9 +1,0 @@
-<Solution>
-  <Configurations>
-    <Platform Name="Any CPU" />
-    <Platform Name="x64" />
-    <Platform Name="x86" />
-  </Configurations>
-  <Project Path="Accounts.Api/Accounts.Api.csproj" />
-  <Project Path="Accounts.Api.Tests/Accounts.Api.Tests.csproj" />
-</Solution>

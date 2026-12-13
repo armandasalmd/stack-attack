@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- WebSocket message records (records only, no logic, no project references). Empty until story #3. -->
+
+</Project>

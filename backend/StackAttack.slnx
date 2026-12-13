@@ -1,0 +1,17 @@
+<Solution>
+  <Folder Name="/core/">
+    <Project Path="core/StackAttack.Core.csproj" />
+  </Folder>
+  <Folder Name="/accounts/">
+    <Project Path="accounts/Accounts.Api/Accounts.Api.csproj" />
+    <Project Path="accounts/Accounts.Client/Accounts.Client.csproj" />
+    <Project Path="accounts/Accounts.Tests.Integration/Accounts.Tests.Integration.csproj" />
+  </Folder>
+  <Folder Name="/game/">
+    <Project Path="game/Game.Api/Game.Api.csproj" />
+    <Project Path="game/Game.Messages/Game.Messages.csproj" />
+    <Project Path="game/Game.Rules/Game.Rules.csproj" />
+    <Project Path="game/Game.Rules.Tests/Game.Rules.Tests.csproj" />
+    <Project Path="game/Game.Tests.Integration/Game.Tests.Integration.csproj" />
+  </Folder>
+</Solution>

@@ -5,7 +5,7 @@
 
 ## Context
 
-`services/game` holds authoritative match state and all game rules, with long-lived connections. All backend services are C#: one language, one SDK and toolchain, and deep .NET practice for interviews. We need to choose how the service is hosted, how matches are modelled, and how realtime messages and shared types work.
+`backend/game` holds authoritative match state and all game rules, with long-lived connections. All backend services are C#: one language, one SDK and toolchain, and deep .NET practice for interviews. We need to choose how the service is hosted, how matches are modelled, and how realtime messages and shared types work.
 
 ## Decision
 
@@ -56,7 +56,7 @@ Decided. SignalR would give groups, reconnect and fallbacks for free, but it rep
 | Kind | Home | Consumed by | TS output |
 | --- | --- | --- | --- |
 | REST DTOs | `<Name>.Client` (e.g. `Accounts.Client`) | the owning API and calling services | from `contracts/openapi/<name>.json` to `apps/web/src/gen/` |
-| WebSocket messages | `services/game/Game.Messages` | `Game.Api` only | `apps/web/src/gen/game-messages/` via Tapper |
+| WebSocket messages | `backend/game/Game.Messages` | `Game.Api` only | `apps/web/src/gen/game-messages/` via Tapper |
 | Events (Stage 4) | a records-only project, decided then | publisher and consumers | none |
 
 All three are records-only projects: if a type needs behaviour it belongs in the owning service.

@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="11.0.1" />
+    <PackageReference Include="Scalar.AspNetCore" Version="3.4.3" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\core\StackAttack.Core.csproj" />
+    <!-- Owns the REST DTO records, so the API and its callers use the same types. -->
+    <ProjectReference Include="..\Accounts.Client\Accounts.Client.csproj" />
+  </ItemGroup>
+
+</Project>

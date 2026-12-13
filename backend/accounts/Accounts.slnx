@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/core/">
+    <Project Path="../core/StackAttack.Core.csproj" />
+  </Folder>
+  <Project Path="Accounts.Api/Accounts.Api.csproj" />
+  <Project Path="Accounts.Client/Accounts.Client.csproj" />
+  <Project Path="Accounts.Tests.Integration/Accounts.Tests.Integration.csproj" />
+</Solution>

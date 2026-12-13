@@ -23,30 +23,29 @@ tasks:
 
   dev:game:
     desc: Run the .NET game service (http://localhost:8080)
-    dir: services/game
+    dir: backend/game
     cmds:
       - dotnet run --project Game.Api
 
   dev:accounts:
     desc: Run the .NET accounts service (http://localhost:8081, docs at /scalar)
-    dir: services/accounts
+    dir: backend/accounts
     cmds:
       - dotnet run --project Accounts.Api
 
   test:
     desc: Run all tests
     cmds:
-      - task: test:game
-      - task: test:accounts
+      - dotnet test backend/StackAttack.slnx
       - task: test:web
 
   test:game:
-    dir: services/game
+    dir: backend/game
     cmds:
       - dotnet test
 
   test:accounts:
-    dir: services/accounts
+    dir: backend/accounts
     cmds:
       - dotnet test
 
@@ -59,17 +58,16 @@ tasks:
   lint:
     desc: Lint and format-check all projects
     cmds:
-      - task: lint:game
-      - task: lint:accounts
+      - dotnet format backend/StackAttack.slnx --verify-no-changes
       - task: lint:web
 
   lint:game:
-    dir: services/game
+    dir: backend/game
     cmds:
       - dotnet format --verify-no-changes
 
   lint:accounts:
-    dir: services/accounts
+    dir: backend/accounts
     cmds:
       - dotnet format --verify-no-changes
 
@@ -79,9 +77,10 @@ tasks:
       - pnpm install --frozen-lockfile
       - pnpm lint
 
+  # .NET: backend/StackAttack.slnx holds every project, including backend/core.
+  # The per-service tasks use the Game.slnx / Accounts.slnx in their folders.
   build:
     desc: Build all projects with their native tools
     cmds:
-      - cd services/game && dotnet build
-      - cd services/accounts && dotnet build
+      - dotnet build backend/StackAttack.slnx
       - cd apps/web && pnpm install --frozen-lockfile && pnpm build

@@ -10,7 +10,7 @@
 # - No secrets: never put tokens in here. In cloud sessions the GitHub proxy
 #   authenticates `gh` for you.
 #
-# Stories that add toolchains (.NET SDK, Node + pnpm, TypeSpec)
+# Stories that add toolchains (.NET SDK, Node + pnpm, Tapper)
 # extend the "Toolchains added by later stories" section below.
 
 set -uo pipefail
@@ -68,12 +68,63 @@ install_pnpm() {
   have npm && npm install -g --silent pnpm || warn "could not install pnpm"
 }
 
-# .NET 11 SDK from the distro feed; the dotnet.microsoft.com
-# installer is not reachable from the cloud environment's network allowlist.
+# --- .NET SDK ------------------------------------------------------------------
+# The services target net11.0 (backend/Directory.Build.props), so an 11.x SDK is required.
+# - apt first: works wherever a feed carries dotnet-sdk-11.0 (Ubuntu's own feed and
+#   packages.microsoft.com don't for Ubuntu 24.04 yet).
+# - Fallback: copy the SDK out of Microsoft's official SDK container image. The cloud
+#   environment allows mcr.microsoft.com but not builds.dotnet.microsoft.com, so the
+#   dotnet-install script can't be used there.
+DOTNET_CHANNEL="${DOTNET_CHANNEL:-11.0}"
+DOTNET_IMAGE="mcr.microsoft.com/dotnet/sdk:${DOTNET_CHANNEL}"
+if [ "$(id -u)" -eq 0 ]; then DOTNET_DIR=/usr/share/dotnet; else DOTNET_DIR="$HOME/.dotnet"; fi
+
+have_dotnet_sdk() {
+  # `dotnet --list-sdks` prints lines like "11.0.101 [/usr/share/dotnet/sdk]".
+  have dotnet && dotnet --list-sdks 2>/dev/null | grep -q "^${DOTNET_CHANNEL}\\."
+}
+
+install_dotnet_apt() {
+  { $SUDO apt-get update -qq && $SUDO apt-get install -y -qq "dotnet-sdk-${DOTNET_CHANNEL}"; } >/dev/null 2>&1
+}
+
+# Starts the Docker daemon if the CLI is there but no daemon answers (cloud sessions ship
+# dockerd without starting it). The daemon is left running so `task up` works afterwards.
+ensure_docker() {
+  have docker || return 1
+  docker info >/dev/null 2>&1 && return 0
+  have dockerd && [ "$(id -u)" -eq 0 ] || return 1
+  log "starting the Docker daemon"
+  nohup dockerd >/var/log/dockerd.log 2>&1 &
+  for _ in $(seq 1 30); do
+    docker info >/dev/null 2>&1 && return 0
+    sleep 1
+  done
+  return 1
+}
+
+install_dotnet_from_image() {
+  ensure_docker || { warn "no working Docker, cannot copy the SDK from ${DOTNET_IMAGE}"; return 1; }
+  log "copying the .NET SDK from ${DOTNET_IMAGE} into ${DOTNET_DIR}"
+  docker pull -q "$DOTNET_IMAGE" >/dev/null || return 1
+  local id
+  id="$(docker create "$DOTNET_IMAGE")" || return 1
+  mkdir -p "$DOTNET_DIR"
+  # "/." copies the folder's contents, merging into any SDKs already in DOTNET_DIR.
+  docker cp "$id:/usr/share/dotnet/." "$DOTNET_DIR/"
+  local copied=$?
+  docker rm "$id" >/dev/null
+  [ "$copied" -eq 0 ] || return 1
+  ln -sf "$DOTNET_DIR/dotnet" "$BIN_DIR/dotnet"
+}
+
 install_dotnet() {
-  if have dotnet; then log "dotnet already installed: $(dotnet --version)"; return; fi
-  log "installing .NET SDK 10 via apt"
-  { $SUDO apt-get update -qq && $SUDO apt-get install -y -qq dotnet-sdk-11.0; } || warn "could not install dotnet-sdk-11.0"
+  if have_dotnet_sdk; then log "dotnet SDK ${DOTNET_CHANNEL} already installed: $(dotnet --version)"; return; fi
+  log "installing .NET SDK ${DOTNET_CHANNEL} via apt"
+  install_dotnet_apt && have_dotnet_sdk && return
+  log "apt has no .NET SDK ${DOTNET_CHANNEL}, falling back to the official SDK image"
+  install_dotnet_from_image && have_dotnet_sdk && { log "dotnet installed: $(dotnet --version)"; return; }
+  warn "could not install .NET SDK ${DOTNET_CHANNEL}"
 }
 
 install_pnpm
