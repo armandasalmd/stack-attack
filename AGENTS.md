@@ -22,7 +22,7 @@ The owner is rusty on .NET. Prefer simple, well-explained choices over clever on
 | Rooms and lobbies | .NET (inside `backend/game`) | Rooms and lobbies live in the game service, not a separate one (a lobby turns into a match on the same socket). Emoji and waves are plain realtime messages. |
 | Identity | Firebase Authentication (external) | Issues and manages tokens: email/password, Google, anonymous guests. We run no identity service. Stage 3. |
 | `backend/accounts` | .NET (ASP.NET Core minimal APIs, EF Core) | Profiles (username, display name, avatar, settings) keyed by the Firebase uid, plus friends and invites. Stage 3. |
-| `backend/progression` | .NET | Stats, XP, ranks, match history, leaderboards. Consumes `MatchFinished`. Stage 4. |
+| `backend/progression` | .NET | Stats, XP, ranks, match history, leaderboards, and the coin economy (balances, payouts, daily rewards; ADR 0007). Consumes `MatchFinished`. Stage 4. |
 | Data | Postgres (EF Core), Redis (game/session state) | Free-tier managed Postgres or one small VM first. |
 | Messaging | RabbitMQ or NATS (undecided) | Stage 4. Decide before choosing how progression consumes events. |
 
@@ -97,8 +97,8 @@ Playable first. Work on the current stage unless an issue says otherwise.
 1. **Playable game**: game service WS server (.NET), match rooms, authoritative in-memory state; lobby (create/join by code or link), board, card interactions, responsive UI; guest ID stored locally, no auth; thorough xUnit rules tests. Done when two people can play a full match in browsers.
 2. **Robust and installable**: reconnect/resume, timeouts, abandoned games, Redis match state, PWA, first cheap deploy.
 3. **.NET services**: Firebase Authentication for identity (anonymous guests link to Google/email accounts and keep the same uid), accounts service with Postgres + EF Core profiles and friends, Firebase JWTs validated by the game service.
-4. **Events**: The game service publishes `MatchFinished`; .NET progression consumes (stats, history, XP, ranks, leaderboards); outbox pattern, idempotent consumers; matchmaking.
-5. **Polish**: OpenTelemetry end to end, per-service CI/CD, Android TWA to Play Store, rate limiting, anti-cheat, k6 load tests.
+4. **Events**: The game service publishes `MatchFinished`; .NET progression consumes (stats, history, XP, ranks, leaderboards, coins, entry fees, payouts, daily rewards); outbox pattern, idempotent consumers; matchmaking.
+5. **Polish**: OpenTelemetry end to end, per-service CI/CD, Android TWA to Play Store, rate limiting, anti-cheat, k6 load tests, a richer coin economy (ADR 0007).
 
 ## Commands
 
@@ -189,7 +189,7 @@ Project-level servers live in `.mcp.json` at the repo root, so local, OpenCode a
 | Server | Package | Use it for |
 | --- | --- | --- |
 | `playwright` | `@playwright/mcp` | Drive the web app (`task dev:web`, `:5173`), take screenshots, and later run a two-browser-context check of a full match. |
-| `context7` | `@upstash/context7-mcp` | Up-to-date library docs (Go, React, Vite, TypeSpec, later .NET). Use it instead of guessing API shapes. Add `use context7` to a prompt or ask for a library by name. |
+| `context7` | `@upstash/context7-mcp` | Up-to-date library docs (React, Vite, ASP.NET Core, EF Core, xUnit). Use it instead of guessing API shapes. Add `use context7` to a prompt or ask for a library by name. |
 
 - **Cloud sessions**: the environment's network policy must allow `npx` to fetch these packages (package managers allowed) and Context7 to reach its API host. Cloud sessions already ship Chromium; if Playwright MCP can't find a browser, point it at the installed one by adding `"--executable-path", "<path to chromium>"` to its `args` in a local, uncommitted override (find the path with `which chromium chromium-browser`), and consider `"--headless"` and `"--no-sandbox"`.
 - **Not now**: Figma (no design files), GitHub MCP (`gh` covers it; REST only in cloud), Postgres and Redis MCPs (add when those databases exist: Redis in Stage 2, Postgres in Stage 3).
