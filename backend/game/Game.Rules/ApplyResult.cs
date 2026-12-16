@@ -7,7 +7,7 @@ public enum RejectionReason
     WrongPhase,
     UnknownSeat,
     NotYourTurn,
-    PlayerFinished,
+    AlreadyFinished,
     AlreadyConfirmed,
     NoCards,
     DuplicateCards,

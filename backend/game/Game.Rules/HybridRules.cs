@@ -74,6 +74,7 @@ internal sealed class HybridRules(RuleOptions options, IReadOnlyDictionary<Rank,
 
     public IReadOnlyList<Move> LegalMoves(MatchState state, int seat)
     {
+        EnsureSameOptions(state);
         if (state.Phase == MatchPhase.Finished || !state.HasSeat(seat) || state.Player(seat).IsFinished)
         {
             return [];
@@ -119,11 +120,11 @@ internal sealed class HybridRules(RuleOptions options, IReadOnlyDictionary<Rank,
             return Enumerable.Range(0, player.Blind.Count).Select(i => new FlipBlindCard(player.Seat, i));
         }
 
-        var (source, pile) = from == PlayFrom.Hand ? (CardSource.Hand, player.Hand) : (CardSource.FaceUp, player.FaceUp);
+        var source = from == PlayFrom.Hand ? CardSource.Hand : CardSource.FaceUp;
 
         // Every non-empty subset of each rank's cards is a candidate (at most 2^4 - 1 = 15 per rank).
         // Keep the ones the shared validation accepts.
-        return pile.GroupBy(card => card.Rank)
+        return player.Cards(source).GroupBy(card => card.Rank)
             .SelectMany(group => NonEmptySubsets(group.ToList()))
             .Select(cards => new PlayCards(player.Seat, source, cards))
             .Where(play => CheckPlay(state, play) is null);
@@ -142,6 +143,7 @@ internal sealed class HybridRules(RuleOptions options, IReadOnlyDictionary<Rank,
 
     public ApplyResult Apply(MatchState state, Move move)
     {
+        EnsureSameOptions(state);
         if (state.Phase == MatchPhase.Finished)
         {
             return new ApplyResult.Rejected(MatchOver);
@@ -152,7 +154,7 @@ internal sealed class HybridRules(RuleOptions options, IReadOnlyDictionary<Rank,
         }
         if (state.Player(move.Seat).IsFinished)
         {
-            return new ApplyResult.Rejected(RejectionReason.PlayerFinished);
+            return new ApplyResult.Rejected(AlreadyFinished);
         }
 
         return move switch
@@ -240,11 +242,7 @@ internal sealed class HybridRules(RuleOptions options, IReadOnlyDictionary<Rank,
             return new ApplyResult.Rejected(reason);
         }
 
-        var player = state.Player(play.Seat);
-        player = play.Source == CardSource.Hand
-            ? player with { Hand = player.Hand.RemoveRange(play.Cards) }
-            : player with { FaceUp = player.FaceUp.RemoveRange(play.Cards) };
-
+        var player = state.Player(play.Seat).Without(play.Source, play.Cards);
         var events = new List<MatchEvent>();
         return new ApplyResult.Accepted(PutOnStack(state.WithPlayer(player), play.Seat, play.Cards, events), events);
     }
@@ -327,10 +325,9 @@ internal sealed class HybridRules(RuleOptions options, IReadOnlyDictionary<Rank,
             return MustFlipBlindCard;
         }
 
-        var (pile, notHeld) = play.Source == CardSource.Hand ? (player.Hand, CardNotInHand) : (player.FaceUp, CardNotFaceUp);
-        if (!cards.All(pile.Contains))
+        if (!cards.All(player.Cards(play.Source).Contains))
         {
-            return notHeld;
+            return play.Source == CardSource.Hand ? CardNotInHand : CardNotFaceUp;
         }
 
         return CanGoOn(state.Stack, cards[0].Rank) ? null : TooLow;
@@ -456,6 +453,18 @@ internal sealed class HybridRules(RuleOptions options, IReadOnlyDictionary<Rank,
         !player.Hand.IsEmpty ? PlayFrom.Hand
         : !player.FaceUp.IsEmpty ? PlayFrom.FaceUp
         : PlayFrom.Blind;
+
+    /// <summary>
+    /// A match keeps the options it was dealt with; using it with an engine built from other options is
+    /// a bug in the caller (the game service builds the engine from <c>state.Options</c>).
+    /// </summary>
+    private void EnsureSameOptions(MatchState state)
+    {
+        if (state.Options != options)
+        {
+            throw new ArgumentException("The match was dealt with other rule options than this engine was built from.", nameof(state));
+        }
+    }
 
     private ICardEffect Effect(Rank rank) => effects.GetValueOrDefault(rank, OrdinaryCard.Instance);
 }

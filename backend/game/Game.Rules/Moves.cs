@@ -23,10 +23,10 @@ public sealed record ConfirmSwap(int Seat) : Move(Seat);
 public sealed record PlayCards(int Seat, CardSource Source, IReadOnlyList<Card> Cards) : Move(Seat)
 {
     // Records compare list properties by reference, so two PlayCards with the same cards would not be
-    // equal. A play is a set of cards, so compare the cards as a set instead.
+    // equal. A play is a set of cards, so compare the cards as a set instead (order doesn't matter).
     public bool Equals(PlayCards? other) =>
         other is not null && Seat == other.Seat && Source == other.Source
-        && Cards.Count == other.Cards.Count && !Cards.Except(other.Cards).Any();
+        && Cards.Count == other.Cards.Count && Cards.ToHashSet().SetEquals(other.Cards);
 
     public override int GetHashCode() => HashCode.Combine(Seat, Source, Cards.Count);
 

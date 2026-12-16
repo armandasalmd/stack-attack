@@ -44,7 +44,12 @@ public sealed record PlayerState(
 
     public bool HasCards => !Hand.IsEmpty || !FaceUp.IsEmpty || !Blind.IsEmpty;
 
-    public int CardCount => Hand.Count + FaceUp.Count + Blind.Count;
+    /// <summary>The hand or the face-up cards: the two places a play can come from.</summary>
+    internal ImmutableList<Card> Cards(CardSource source) => source == CardSource.Hand ? Hand : FaceUp;
+
+    /// <summary>A copy with <paramref name="cards"/> taken out of the hand or the face-up cards.</summary>
+    internal PlayerState Without(CardSource source, IEnumerable<Card> cards) =>
+        source == CardSource.Hand ? this with { Hand = Hand.RemoveRange(cards) } : this with { FaceUp = FaceUp.RemoveRange(cards) };
 }
 
 /// <summary>

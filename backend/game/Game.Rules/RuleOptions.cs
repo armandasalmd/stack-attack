@@ -45,16 +45,4 @@ public sealed record RuleOptions
 
     /// <summary>After playing three of a kind the same player may play again (or end their turn).</summary>
     public bool ThreeOfAKindPlayAgain { get; init; } = true;
-
-    /// <summary>
-    /// Every combination of the options above (3 × 2 × 2 × 2 × 2 = 48). Tests run the contract and
-    /// simulation checks over all of them, as ADR 0008 asks.
-    /// </summary>
-    public static IEnumerable<RuleOptions> AllCombinations() =>
-        from five in Enum.GetValues<FiveRule>()
-        from ten in Enum.GetValues<TenRule>()
-        from four in new[] { true, false }
-        from pairs in new[] { true, false }
-        from three in new[] { true, false }
-        select new RuleOptions { Five = five, Ten = ten, FourOfAKindBurns = four, AllowPairs = pairs, ThreeOfAKindPlayAgain = three };
 }

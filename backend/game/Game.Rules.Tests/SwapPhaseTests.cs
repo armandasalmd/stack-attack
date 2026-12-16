@@ -85,8 +85,9 @@ public class SwapPhaseTests
     [Fact]
     public void With_an_ordinary_5_the_5_counts_as_the_lowest_card()
     {
-        var rules = RulesFactory.Create(RuleOptions.Default with { Five = FiveRule.Ordinary });
-        var state = Swapping(Seat(1, hand: "6H 9C KD", faceUp: "AS AD AH"), Seat(2, hand: "5H 7C JD", faceUp: "KS KC KH"));
+        var options = RuleOptions.Default with { Five = FiveRule.Ordinary };
+        var rules = RulesFactory.Create(options);
+        var state = Swapping(Seat(1, hand: "6H 9C KD", faceUp: "AS AD AH"), Seat(2, hand: "5H 7C JD", faceUp: "KS KC KH")) with { Options = options };
 
         Assert.Equal(2, rules.Play(state, new ConfirmSwap(1), new ConfirmSwap(2)).CurrentSeat);
     }

@@ -6,7 +6,19 @@ public static class RandomMatch
     private const int MaxMovesPerMatch = 5_000;
 
     /// <summary>Every combination of house rules; tests pass an index because xUnit can't show a record per row.</summary>
-    public static readonly RuleOptions[] Combinations = [.. RuleOptions.AllCombinations()];
+    public static readonly RuleOptions[] Combinations = [.. AllCombinations()];
+
+    /// <summary>
+    /// Every combination of the house rules in RuleOptions (3 × 2 × 2 × 2 × 2 = 48). ADR 0008 asks for
+    /// the contract and simulation checks to run over all of them.
+    /// </summary>
+    public static IEnumerable<RuleOptions> AllCombinations() =>
+        from five in Enum.GetValues<FiveRule>()
+        from ten in Enum.GetValues<TenRule>()
+        from four in new[] { true, false }
+        from pairs in new[] { true, false }
+        from three in new[] { true, false }
+        select new RuleOptions { Five = five, Ten = ten, FourOfAKindBurns = four, AllowPairs = pairs, ThreeOfAKindPlayAgain = three };
 
     public static TheoryData<int> CombinationIndexes => [.. Enumerable.Range(0, Combinations.Length)];
 

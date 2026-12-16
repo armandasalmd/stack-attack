@@ -33,8 +33,18 @@ public class HouseRuleTests
     }
 
     [Fact]
-    public void There_are_48_combinations_of_house_rules() =>
-        Assert.Equal(48, RuleOptions.AllCombinations().Distinct().Count());
+    public void The_simulations_cover_48_distinct_combinations_of_house_rules() =>
+        Assert.Equal(48, RandomMatch.Combinations.Distinct().Count());
+
+    [Fact]
+    public void An_engine_refuses_a_match_dealt_with_other_options()
+    {
+        var match = RulesFactory.Create(RuleOptions.Default).NewMatch(2, new Random(1));
+        var other = RulesFactory.Create(RuleOptions.Default with { AllowPairs = false });
+
+        Assert.Throws<ArgumentException>(() => other.LegalMoves(match, 1));
+        Assert.Throws<ArgumentException>(() => other.Apply(match, new ConfirmSwap(1)));
+    }
 
     // ---- the 5
 
@@ -187,6 +197,19 @@ public class HouseRuleTests
         var after = rules.Play(Table(options, hand: "8C 8H 8D 4S"), Hand("8C 8H 8D"));
 
         Assert.Equal(2, after.CurrentSeat);
+    }
+
+    [Fact]
+    public void With_four_of_a_kind_burns_off_a_quad_counts_as_three_of_a_kind()
+    {
+        var options = RuleOptions.Default with { FourOfAKindBurns = false };
+        var rules = RulesFactory.Create(options);
+
+        var after = rules.Play(Table(options, hand: "8C 8H 8D 8S 4S"), Hand("8C 8H 8D 8S"));
+
+        Assert.Equal(4, after.Stack.Count);
+        Assert.Equal(ExtraPlay.Optional, after.ExtraPlay);
+        Assert.Equal(1, after.CurrentSeat);
     }
 
     [Fact]

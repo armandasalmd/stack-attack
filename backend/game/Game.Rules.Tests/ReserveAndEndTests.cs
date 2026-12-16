@@ -117,7 +117,7 @@ public class ReserveAndEndTests
         var later = Rules.Play(after.State, new PickUp(2), new PlayCards(3, CardSource.Hand, Many("6H")));
         Assert.Equal(2, later.CurrentSeat);
         Assert.Empty(Rules.LegalMoves(later, 1));
-        Assert.Equal(RejectionReason.PlayerFinished, Rules.Rejects(later, new Forfeit(1)));
+        Assert.Equal(RejectionReason.AlreadyFinished, Rules.Rejects(later, new Forfeit(1)));
     }
 
     [Fact]
