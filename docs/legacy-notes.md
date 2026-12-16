@@ -81,7 +81,7 @@ Text: `ui:.../rules/ClassicRules.tsx`. Behaviour: `ClassicEngine.ts`.
 | 2 | Play any time; next player's turn | Wild: plays on anything, anything plays on it. Not a continuation, so the turn ends. | **Keep** (text and code agree). |
 | 5 | Play any time, then play any other card | Wild and a continuation. Bug: see 2.9 (b). | **Keep**, fix the bug. |
 | 10 | Play any time; burns the pile | Burns the pile and is a continuation. Bug: see 2.9 (a). | **Keep.** The same player plays again on the empty stack (Q2). |
-| Triple / quad | 3 of a kind any time plus another card; 4 of a kind any time and burns | Must still obey the ordering against the top card. A triple or quad is a continuation; a quad burns. | **Change** (Q2): sets must beat the top card; a triple gives no extra play; four of a kind burns. |
+| Triple / quad | 3 of a kind any time plus another card; 4 of a kind any time and burns | Must still obey the ordering against the top card. A triple or quad is a continuation; a quad burns. | **Change** (Q2): sets must beat the top card; four of a kind burns; a triple gives an extra play by default (house rule, `docs/house-rules.md`). |
 
 ### 2.7 Reserve cards (legacy "luggage") and endgame
 
@@ -204,7 +204,7 @@ Ideas only; each is rebuilt in the right service. Nothing here pulls a later sta
 All open questions are answered. The rule set and the economy are recorded in [ADR 0007](adr/0007-hybrid-rule-set-and-coin-economy.md), and the vocabulary is in `GLOSSARY.md`. Next step: `/to-spec` for the Stage 1 rules engine.
 
 - [x] **Q1. Stage 1 rule set**: **Hybrid**. Standard Palace base (any number of the same rank, swap phase, face-up cards played from the table) plus the legacy 5 (wild, and you may play again).
-- [x] **Q2. Continuations**: after a 5 or a 10 the same player may play any card; after a 10 they play onto a fresh stack. Triples and quads must still beat the top card. Three of a kind does **not** give another play.
+- [x] **Q2. Continuations**: after a 5 or a 10 the same player may play any card; after a 10 they play onto a fresh stack. Triples and quads must still beat the top card. Three of a kind first did **not** give another play; on 2026-12-16 the owner made it a house rule that is **on** by default (`docs/house-rules.md`).
 - [x] **Q3. Swap phase**: yes (part of Hybrid).
 - [x] **Q4. Start of match**: the stack starts empty. The player with the lowest non-power card in hand starts; ties go to the lower seat.
 - [x] **Q5. Four of a kind**: four of the same rank on top of the stack burns it, even across turns.

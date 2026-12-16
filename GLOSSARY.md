@@ -23,8 +23,9 @@ The card game's rules are decided in ADR 0007 (the **Hybrid** rule set); this fi
 
 | Term | Meaning | Avoid |
 | --- | --- | --- |
-| **Rule set** | The rules a **Match** is played by: a named base (Stage 1 has one, **Hybrid**) plus the **House rules** switched on for its **Room**. | game mode, variant |
-| **House rule** | An optional rule the **Room** owner switches on or off before the **Match** starts, changing the base rules (e.g. three of a kind gives an extra play). | toggle, modifier, setting |
+| **Rule set** | The rules a **Match** is played by: a named base (Stage 1 has one, **Hybrid**) plus the **House rules** set for its **Room**. | game mode, variant |
+| **House rule** | An optional rule the **Room** owner sets before the **Match** starts, changing the base rules (e.g. what the 5 does, or whether three of a kind gives an extra play). | toggle, modifier, setting |
+| **Advanced card rule** | A **House rule** that gives an extra card a power (7, 8, 3, Joker). Shown in its own group and off by default. | extra rule |
 | **Seat** | A player's fixed position in a **Match**, 1 to 5. Turn order follows seats. | position, slot |
 | **Hand** | The cards a player holds and can see. Refilled to 3 from the **Draw pile** while it lasts. | |
 | **Draw pile** | The undealt cards players draw from. | deck, source deck |

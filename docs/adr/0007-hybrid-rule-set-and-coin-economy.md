@@ -25,7 +25,7 @@ Hybrid uses a standard Palace base and adds Luggage's 5.
 - **Deal**: each player gets 3 blind cards, then 3 face-up cards on top, then a hand of 3. The rest is the draw pile.
 - **Swap phase**: before the first turn, each player may swap hand cards with their own face-up cards.
 - **First turn**: the stack starts empty. The player holding the lowest non-power card in their hand starts; ties go to the lower seat. Play then follows seat order.
-- **Playing**: on your turn, play one or more cards of the **same rank**. Each card must be equal to or higher than the top card of the stack. Any card goes on an empty stack. Sets of any size follow this ordering, and playing a set does not by itself give another play.
+- **Playing**: on your turn, play one or more cards of the **same rank**. Each card must be equal to or higher than the top card of the stack. Any card goes on an empty stack. Sets of any size follow this ordering. **Three of a kind** gives the same player another play (optional).
 - **Power cards**:
   - **2**: plays on anything, and anything may follow it.
   - **5**: plays on anything, anything may follow it, and the same player may play again with any card.
@@ -39,7 +39,7 @@ Hybrid uses a standard Palace base and adds Luggage's 5.
 - **End**: players finish in order and get places. The last player still holding cards is the loser, and the match ends.
 - **Forfeit**: a forfeit ends the match for everyone, and the forfeiting player is the loser.
 
-Other variants (standard Palace, Luggage "Classic", or 3/7/8 power cards) come later as **house rules**: options on the same engine, not copies of it (ADR 0008).
+Other variants come later as **house rules**, which are options on the same engine, not copies of it (ADR 0008). The full list, with Hybrid as the defaults, is in `docs/house-rules.md`. It covers the 5, the 10, four of a kind, pairs, three of a kind, and the advanced card rules for 7, 8, 3 and Jokers.
 
 ### The coin economy is kept, and owned by progression
 
