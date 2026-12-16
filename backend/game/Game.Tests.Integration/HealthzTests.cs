@@ -7,16 +7,14 @@ namespace StackAttack.Game.Tests.Integration;
 public class HealthzTests(WebApplicationFactory<Program> factory) : IClassFixture<WebApplicationFactory<Program>>
 {
     [Fact]
-    public async Task Healthz_returns_ok_json_with_cors_header()
+    public async Task Healthz_answers_healthy_as_plain_text_with_cors_header()
     {
         var client = factory.CreateClient();
 
         var response = await client.GetAsync("/healthz");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
-        Assert.Equal("ok", body.RootElement.GetProperty("status").GetString());
-        Assert.Equal("game", body.RootElement.GetProperty("service").GetString());
+        Assert.Equal("Healthy", await response.Content.ReadAsStringAsync());
         Assert.Equal("*", Assert.Single(response.Headers.GetValues("Access-Control-Allow-Origin")));
     }
 
@@ -30,5 +28,15 @@ public class HealthzTests(WebApplicationFactory<Program> factory) : IClassFixtur
         var response = await client.GetAsync("/healthz");
 
         Assert.Equal("http://localhost:3000", Assert.Single(response.Headers.GetValues("Access-Control-Allow-Origin")));
+    }
+
+    [Fact]
+    public async Task Healthz_is_not_in_the_OpenAPI_document()
+    {
+        var client = factory.CreateClient();
+
+        using var document = JsonDocument.Parse(await client.GetStringAsync("/openapi/v1.json"));
+
+        Assert.False(document.RootElement.GetProperty("paths").TryGetProperty("/healthz", out _));
     }
 }

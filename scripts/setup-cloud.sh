@@ -10,8 +10,7 @@
 # - No secrets: never put tokens in here. In cloud sessions the GitHub proxy
 #   authenticates `gh` for you.
 #
-# Stories that add toolchains (.NET SDK, Node + pnpm, Tapper)
-# extend the "Toolchains added by later stories" section below.
+# Stories that add toolchains extend the "Toolchains" section below.
 
 set -uo pipefail
 
@@ -127,9 +126,24 @@ install_dotnet() {
   warn "could not install .NET SDK ${DOTNET_CHANNEL}"
 }
 
+# --- .NET local tools (Tapper, for `task gen`) --------------------------------
+# Pinned in backend/.config/dotnet-tools.json. Needs the repo checked out, so it is skipped when
+# the script runs before the clone (it is cheap to re-run later).
+restore_dotnet_tools() {
+  have_dotnet_sdk || { warn "no .NET SDK, skipping dotnet tool restore"; return; }
+  local root
+  root="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
+  if [ ! -f "$root/backend/.config/dotnet-tools.json" ]; then
+    warn "backend/.config/dotnet-tools.json not found from $(pwd); run 'dotnet tool restore' in backend/ later"
+    return
+  fi
+  log "restoring .NET local tools (Tapper)"
+  (cd "$root/backend" && dotnet tool restore >/dev/null) || warn "dotnet tool restore failed"
+}
+
 install_pnpm
 install_dotnet
-# Later: TypeSpec compiler (pnpm, from contracts/package.json), added by story #3.
+restore_dotnet_tools
 
 # --- Summary ---------------------------------------------------------------
 missing=0

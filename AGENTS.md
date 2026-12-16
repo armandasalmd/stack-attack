@@ -31,11 +31,12 @@ Three backend services: **game**, **accounts** (including friends) and **progres
 Boundaries and contracts:
 
 - **Tokens**: Firebase ID tokens are standard JWTs. Game and accounts each verify them locally (signature via Google's public keys, issuer, audience, expiry); nobody calls Firebase or accounts per request. Browsers can't set headers on a WebSocket, so the client sends the token as its first message and the game service closes the socket if it is missing or invalid. In Stages 1–2 there is no auth, only a local guest ID, behind a small "identify the player" interface in the game service so the swap is small.
-- **FE ↔ .NET REST**: code-first. Request/response DTOs are plain C# records with DataAnnotations (validated by minimal APIs, `AddValidation()`). `Microsoft.AspNetCore.OpenApi` writes `openapi.json` at build time into `contracts/openapi/`; the file is committed. The web app generates TS types from it (openapi-typescript or Orval) into `apps/web/src/gen/`.
-- **FE ↔ game**: raw WebSockets with `System.Text.Json`. Messages are C# records in `backend/game/Game.Messages` (records only, no logic). A C# to TS tool (Tapper, see ADR 0005) generates TS types into `apps/web/src/gen/game-messages/`; generated files are committed.
+- **FE ↔ .NET REST**: code-first. Request/response DTOs are plain C# records with DataAnnotations (validated by minimal APIs, `AddValidation()`). `Microsoft.AspNetCore.OpenApi` writes `contracts/openapi/<service>.json` (OpenAPI 3.1) at build time under `task gen`; the file is committed. openapi-typescript generates TS types from it into `apps/web/src/gen/<service>.ts`; `apps/web/src/api/` gives them short names.
+- **FE ↔ game**: raw WebSockets with `System.Text.Json`. Messages are C# records in `backend/game/Game.Messages` (records only, no logic). Tapper (ADR 0005) generates TS types into `apps/web/src/gen/game-messages/`; generated files are committed. Tapper emits no `type` union, so `apps/web/src/game/protocol.ts` maps each discriminator to its generated type by hand (tests on both sides keep it complete).
 - **Service ↔ service**: plain HTTP REST. The called service owns a `<Name>.Client` project holding its DTO records and a small typed `HttpClient` wrapper; callers reference it. No client code generation. Only accounts has one today (`Accounts.Client`); there is no `Game.Client` because nothing calls game over HTTP.
 - **Async events** (Stage 4): C# records in a records-only project shared by publisher and consumers, decided in an ADR then.
-- API docs are served with **Scalar** from the generated OpenAPI. Spectral lints it and oasdiff checks breaking changes in CI.
+- API docs are served with **Scalar** at `/scalar` on each service. Spectral lints the documents (`contracts/.spectral.yaml`) and `oasdiff breaking` fails a PR that breaks one, in the `contracts` workflow.
+- `/healthz` is operations, not a contract: plain text from ASP.NET Core health checks (`StackAttack.Core`), excluded from OpenAPI.
 - **No Protobuf, Buf or gRPC.**
 
 ### Monorepo layout
@@ -110,7 +111,7 @@ Run from the repo root (task is installed by `scripts/setup-cloud.sh`).
 | `task test` | `dotnet test backend/StackAttack.slnx`, `pnpm test` (also `test:game`, `test:accounts`, `test:web`) |
 | `task lint` | `dotnet format backend/StackAttack.slnx --verify-no-changes`, Biome (`biome check`) |
 | `task build` | `dotnet build backend/StackAttack.slnx`, `pnpm build` |
-| `task gen` / `task gen:check` | Regenerate OpenAPI and TS types from the C# DTOs and messages; check nothing generated is stale *(not yet defined, story #3)* |
+| `task gen` / `task gen:check` | Regenerate OpenAPI and TS types from the C# DTOs and messages; check nothing generated is stale (also `gen:openapi`, `gen:messages`, `gen:ts`) |
 | `bash scripts/setup-cloud.sh` | Install/verify the toolchain (cloud sessions, or a fresh Linux box) |
 
 Config is environment variables; copy `.env.example` to `.env`. Per-project rules: `backend/game/CLAUDE.md`, `backend/accounts/CLAUDE.md`, `backend/core/CLAUDE.md`.
@@ -121,6 +122,24 @@ Config is environment variables; copy `.env.example` to `.env`. Per-project rule
 - One issue → one branch → one PR that says `Closes #<n>`.
 - Use the skills below to go from idea → spec → tickets → TDD implementation → review. Ask `/ask-matt` if unsure which skill fits.
 - Cloud sessions: see "Cloud sessions" below.
+
+### Contract workflow
+
+A change to anything that crosses a boundary is one PR:
+
+1. Edit the C# record: a REST DTO in `<Name>.Client` (or the endpoint in `<Name>.Api`), or a WebSocket message in `Game.Messages` (a new message also gets a `[JsonDerivedType]` line and a line in `apps/web/src/game/protocol.ts`).
+2. Run `task gen`: builds the backend with OpenAPI emission on (`contracts/openapi/*.json`), runs Tapper (`apps/web/src/gen/game-messages/`) and openapi-typescript (`apps/web/src/gen/*.ts`). Never edit generated files.
+3. Update every consumer (web app, other services' calls through `<Name>.Client`) until `task build` and `task test` pass.
+4. Commit the records, generated files and consumers together. CI runs `task gen:check`, Spectral and `oasdiff breaking`; a breaking REST change needs a new endpoint or version, not an edit.
+
+### CI and branch protection
+
+GitHub Actions in `.github/workflows/`, each path-filtered so a PR runs only what it touches: `web.yml` (`apps/web/**`), `backend.yml` (`backend/**`) and `contracts.yml` (contracts, generated TS, `*.Client`, `*.Api`, `Game.Messages`).
+
+`main` is protected in the repo settings (Settings → Rules → Rulesets, target `main`), not from code:
+
+- Require a pull request before merging (0 approvals: solo project), block force pushes and deletion.
+- **No required status checks yet.** GitHub leaves a required check *pending* forever when its workflow is skipped by a path filter, which would block every PR that doesn't touch all three areas. Merge only with all triggered workflows green. To require checks later, make the workflows always run and skip jobs with a paths filter inside the job, then require the job names.
 
 ### Skill cheat sheet
 

@@ -1,0 +1,91 @@
+name: contracts
+
+# Guards the generated contracts (AGENTS.md, "Contract workflow"):
+# - gen-check: everything generated from the C# records is committed and up to date.
+# - lint: Spectral rules on the OpenAPI documents.
+# - breaking: oasdiff fails a PR that breaks an existing REST contract.
+on:
+  pull_request:
+    paths:
+      - 'contracts/**'
+      - 'apps/web/src/gen/**'
+      - 'backend/*/*.Client/**'
+      - 'backend/*/*.Api/**' # endpoints shape the OpenAPI documents too
+      - 'backend/game/Game.Messages/**'
+      - 'backend/Directory.Build.props'
+      - 'backend/.config/dotnet-tools.json'
+      - '.github/workflows/contracts.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'contracts/**'
+      - 'apps/web/src/gen/**'
+      - 'backend/*/*.Client/**'
+      - 'backend/*/*.Api/**'
+      - 'backend/game/Game.Messages/**'
+      - 'backend/Directory.Build.props'
+      - 'backend/.config/dotnet-tools.json'
+      - '.github/workflows/contracts.yml'
+
+env:
+  SPECTRAL_VERSION: 6.17.1
+  OASDIFF_VERSION: v1.43.0
+
+jobs:
+  gen-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '11.0.x'
+      - uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('backend/**/*.csproj', 'backend/Directory.Build.props', 'backend/.config/dotnet-tools.json') }}
+          restore-keys: nuget-${{ runner.os }}-
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.26.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.x'
+          cache: pnpm
+          cache-dependency-path: apps/web/pnpm-lock.yaml
+      - uses: arduino/setup-task@v2
+        with:
+          version: 3.55.0
+          repo-token: ${{ secrets.GITHUB_TOKEN }}
+      - run: task gen:check
+
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.x'
+      - run: npx --yes "@stoplight/spectral-cli@${SPECTRAL_VERSION}" lint "contracts/openapi/*.json" --ruleset contracts/.spectral.yaml
+
+  breaking:
+    # Compares each document with the same file on the PR's base branch.
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: oasdiff breaking against ${{ github.base_ref }}
+        run: |
+          git fetch --depth=1 origin "${{ github.base_ref }}"
+          mkdir -p .base
+          status=0
+          for doc in contracts/openapi/*.json; do
+            if ! git cat-file -e "FETCH_HEAD:$doc" 2>/dev/null; then
+              echo "::notice::$doc is new, nothing to compare"
+              continue
+            fi
+            git show "FETCH_HEAD:$doc" > ".base/$(basename "$doc")"
+            echo "== $doc"
+            docker run --rm -v "$PWD:/work" -w /work "tufin/oasdiff:${OASDIFF_VERSION}" \
+              breaking ".base/$(basename "$doc")" "$doc" --fail-on ERR || status=1
+          done
+          exit $status

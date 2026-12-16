@@ -2,7 +2,8 @@
 FROM node:22-alpine AS build
 RUN corepack enable
 WORKDIR /app
-COPY package.json pnpm-lock.yaml ./
+# .pnpmfile.cjs is part of the lockfile (its checksum), so --frozen-lockfile needs it.
+COPY package.json pnpm-lock.yaml .pnpmfile.cjs ./
 RUN pnpm install --frozen-lockfile
 COPY . .
 # The browser calls the game service directly, so this URL is baked in at build time.
