@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 // The Tapper output as text (Vite's ?raw import): its types don't exist at runtime.
-import generated from '../gen/game-messages/StackAttack.Game.Messages.ts?raw'
+import generated from '../gen/game-messages/index.ts?raw'
 import { MESSAGE_TYPES, parseGameMessage } from './protocol'
 
 /** Names of the generated types that extend GameMessage, e.g. "ServerHello". */

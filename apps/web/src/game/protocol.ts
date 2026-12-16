@@ -5,7 +5,7 @@
 // this file adds it by hand. Two tests keep it honest:
 // - backend GameMessageTests: every discriminator is the record name in camelCase.
 // - protocol.test.ts: every generated message type has an entry in MESSAGE_TYPES below.
-import type { Ping, ServerHello } from '@/gen/game-messages/StackAttack.Game.Messages'
+import type { Ping, ServerHello } from '@/gen/game-messages'
 
 /** Discriminator value → generated message type. Add a line for each new message record. */
 interface MessageTypes {

@@ -99,6 +99,8 @@ tasks:
       # Start clean so a deleted record doesn't leave a stale file behind.
       - rm -rf ../apps/web/src/gen/game-messages
       - dotnet tapper --project game/Game.Messages/Game.Messages.csproj --output ../apps/web/src/gen/game-messages
+      # Tapper names the file after the C# namespace; index.ts lets the web app import '@/gen/game-messages'.
+      - mv ../apps/web/src/gen/game-messages/StackAttack.Game.Messages.ts ../apps/web/src/gen/game-messages/index.ts
 
   gen:ts:
     desc: Generate TS types for the REST APIs (openapi-typescript) into apps/web/src/gen
