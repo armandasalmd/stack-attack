@@ -32,7 +32,8 @@ Hybrid uses a standard Palace base and adds Luggage's 5.
   - **10**: burns the stack, and the same player plays again on the empty stack.
 - **Four of a kind** on top of the stack burns it, even if more than one player played the four cards. The player who completed it plays again.
 - **Pick up**: a player may pick up the whole stack instead of playing whenever the stack is not empty, which ends their turn. They must pick up when they have no legal play. Nobody may pass on an empty stack.
-- **Drawing**: at the end of a turn, the player draws back up to 3 cards while the draw pile lasts.
+- **Drawing**: at the end of a turn, the player draws back up to 3 cards while the draw pile lasts. Cards drawn are never played in the same turn.
+- **End of a turn**: a turn ends when the player picks up, ends an optional extra play, or has played and has no extra play or nothing more they can play. The last case ends by itself (**auto end turn**), so nobody has to end a turn just because they are stuck. For example, a 10 that empties the hand while the draw pile still has cards ends the turn, because the reserve is only played once the draw pile is empty too. (Clarified by the owner on 2026-12-16.)
 - **Reserve**:
   - Once the hand and the draw pile are empty, the player plays their face-up cards straight from the table.
   - After those, they flip one blind card per play. If the card is legal, it is played. If not, they pick up the stack together with that card.

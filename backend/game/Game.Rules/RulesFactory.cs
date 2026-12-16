@@ -12,13 +12,15 @@ public static class RulesFactory
     /// <summary>
     /// Builds the engine. With every house rule on, a call to <c>Apply</c> runs like this:
     /// <code>
-    /// PairsOnlyOnEmptyStack.Apply      (outermost: only when Allow pairs is off)
-    ///   ThreeOfAKindExtraPlay.Apply
-    ///     FourOfAKindBurn.Apply
-    ///       HybridRules.Apply          (base rules, with the power-card table)
-    ///     ← four of a kind looks at the result first and may burn the stack
-    ///   ← then three of a kind may add an optional extra play (never over a burn's required one)
-    /// ← then a pair on a non-empty stack is refused
+    /// AutoEndTurn.Apply                    (outermost, always: a fixed rule)
+    ///   PairsOnlyOnEmptyStack.Apply        (only when Allow pairs is off)
+    ///     ThreeOfAKindExtraPlay.Apply
+    ///       FourOfAKindBurn.Apply
+    ///         HybridRules.Apply            (base rules, with the power-card table; leaves the turn open after a play)
+    ///       ← four of a kind looks at the result first and may burn the stack
+    ///     ← then three of a kind may add an optional extra play (never over a burn's required one)
+    ///   ← then a pair on a non-empty stack is refused
+    /// ← finally the turn ends (draw, next seat) unless an extra play is left with something to play
     /// </code>
     /// Decorators that change a result after the base rules run innermost-first, so FourOfAKindBurn is
     /// wrapped before ThreeOfAKindExtraPlay: four of a kind is checked before three of a kind.
@@ -44,6 +46,7 @@ public static class RulesFactory
             rules = new PairsOnlyOnEmptyStack(rules);
         }
 
-        return rules;
+        // Always last: it ends the turn once every house rule above has had its say.
+        return new AutoEndTurn(rules);
     }
 }

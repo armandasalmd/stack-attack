@@ -22,9 +22,9 @@ internal sealed class ThreeOfAKindExtraPlay(IRules inner) : RulesDecorator(inner
 
         var after = accepted.State;
 
-        // Leave it alone if the player already plays again (a 5, or a burn, which makes the extra play
-        // required: that's why four of a kind must be checked first) or has just gone out.
-        if (after.CurrentSeat == move.Seat || after.Player(move.Seat).IsFinished)
+        // Leave it alone if the player has just gone out (the turn has passed), or already plays again
+        // (a 5, or a burn, which makes the extra play required: that's why four of a kind is checked first).
+        if (after.CurrentSeat != move.Seat || after.ExtraPlay != ExtraPlay.None)
         {
             return result;
         }

@@ -54,6 +54,8 @@ Hybrid's table is 2, 5 and 10. House rules that change what a card does pick a d
 
 The house rules a room has set are an immutable `RuleOptions` record in `Game.Rules`, with defaults equal to Hybrid. A house rule is either on/off or one of a few named choices (an enum, e.g. the 5). `RuleOptions` also decides the deck: "Joker reverses" adds 2 Jokers. `RulesFactory.Create(RuleOptions)` builds the base, picks the power-card table, and wraps the decorators in **one fixed, documented order**. That is the only place where order is decided.
 
+The base rules leave the turn open after a play. The outermost decorator, `AutoEndTurn`, is always applied: it ends the turn (draw, next seat) unless the play earned an extra play and the player can still play. It is a fixed rule, not a house rule. It is a decorator because it must run after the house rules have decided on any extra play, and because "can still play" must be asked of the fully decorated rules.
+
 ### 5. House rules at the boundary
 
 - `Game.Rules` exposes a catalogue of the house rules: id, group ("House rules" or "Advanced card rules"), label, description, choices, default, and `requires`, the other rule a house rule depends on (the drawer greys it out when that rule is off). `Game.Api` sends this catalogue to the lobby. The UI renders the switches blindly, so adding a house rule needs no frontend change.

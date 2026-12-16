@@ -275,4 +275,73 @@ public class PlayingTests
 
         Assert.Equal(Many("JC"), after.State.DrawPile);
     }
+
+    [Fact]
+    public void Drawing_waits_for_the_end_of_the_turn_so_drawn_cards_cannot_be_played_in_it()
+    {
+        var afterFive = Rules.Accepts(Table(hand: "5C 3H 9D", draw: "JC QC KC"), Hand("5C"));
+
+        Assert.Equal(Many("3H 9D"), afterFive.State.Player(1).Hand);
+        Assert.Equal(3, afterFive.State.DrawPile.Count);
+        Assert.DoesNotContain(afterFive.Events, e => e is CardsDrawn);
+
+        var ended = Rules.Accepts(afterFive.State, new EndTurn(1));
+
+        Assert.Equal(Many("3H 9D JC"), ended.State.Player(1).Hand);
+        Assert.Equal([new CardsDrawn(1, 1)], ended.Events);
+    }
+
+    [Fact]
+    public void Picking_up_ends_the_turn_and_draws_if_the_hand_is_still_short()
+    {
+        var after = Rules.Accepts(Table(hand: "4D", stack: "QH", draw: "JC QC"), new PickUp(1));
+
+        Assert.Equal(3, after.State.Player(1).Hand.Count);
+        Assert.Equal([new StackPickedUp(1, 1), new CardsDrawn(1, 1)], after.Events);
+    }
+
+    // ---- auto end turn
+
+    [Fact]
+    public void An_extra_play_with_nothing_left_to_play_ends_the_turn_automatically()
+    {
+        // The triple earns an optional extra play, but the 4 can't beat it.
+        var after = Rules.Accepts(Table(hand: "8C 8H 8D 4S", draw: "JC QC KC"), Hand("8C 8H 8D"));
+
+        Assert.Equal(2, after.State.CurrentSeat);
+        Assert.Equal(ExtraPlay.None, after.State.ExtraPlay);
+        Assert.Equal(Many("4S JC QC").ToHashSet(), after.State.Player(1).Hand.ToHashSet());
+    }
+
+    [Fact]
+    public void A_5_played_as_the_last_card_in_hand_ends_the_turn_and_the_player_draws()
+    {
+        var after = Rules.Accepts(Table(hand: "5C", draw: "JC QC KC"), Hand("5C"));
+
+        Assert.Equal(2, after.State.CurrentSeat);
+        Assert.Equal(Many("JC QC KC"), after.State.Player(1).Hand);
+    }
+
+    [Fact]
+    public void A_10_that_empties_the_hand_while_cards_are_left_to_draw_ends_the_turn()
+    {
+        // The burn earns a required extra play, but the hand is empty and the reserve may only be
+        // played once the draw pile is empty too: nothing is playable, so the turn ends and the player draws.
+        var after = Rules.Accepts(Table(hand: "10C", stack: "KS", draw: "JC QC KC 4H"), Hand("10C"));
+
+        Assert.Empty(after.State.Stack);
+        Assert.Equal(2, after.State.CurrentSeat);
+        Assert.Equal(Many("JC QC KC"), after.State.Player(1).Hand);
+        Assert.Equal(Many("4H"), after.State.DrawPile);
+    }
+
+    [Fact]
+    public void A_10_that_empties_the_hand_with_no_draw_pile_continues_from_the_face_up_cards()
+    {
+        var after = Rules.Accepts(Table(hand: "10C", stack: "KS"), Hand("10C")).State;
+
+        Assert.Equal(1, after.CurrentSeat);
+        Assert.Equal(ExtraPlay.Required, after.ExtraPlay);
+        Assert.Equal([new PlayCards(1, CardSource.FaceUp, Many("AH"))], Rules.TurnMoves(after, 1));
+    }
 }

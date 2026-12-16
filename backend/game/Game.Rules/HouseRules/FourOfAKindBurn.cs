@@ -29,8 +29,8 @@ internal sealed class FourOfAKindBurn(IRules inner) : RulesDecorator(inner)
 
         var after = accepted.State.WithStackBurned();
 
-        // The base rules may already have passed the turn on; take it back. A player who just went out
-        // has nothing left to play, so then the turn stays with the next player.
+        // The player who completed the four must play again. A player who just went out has nothing
+        // left to play, and the base rules have already passed the turn to the next player.
         if (!after.Player(move.Seat).IsFinished)
         {
             after = after.WithExtraPlay(move.Seat, ExtraPlay.Required);

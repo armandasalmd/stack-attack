@@ -205,7 +205,7 @@ public class HouseRuleTests
         var options = RuleOptions.Default with { FourOfAKindBurns = false };
         var rules = RulesFactory.Create(options);
 
-        var after = rules.Play(Table(options, hand: "8C 8H 8D 8S 4S"), Hand("8C 8H 8D 8S"));
+        var after = rules.Play(Table(options, hand: "8C 8H 8D 8S 9S"), Hand("8C 8H 8D 8S"));
 
         Assert.Equal(4, after.Stack.Count);
         Assert.Equal(ExtraPlay.Optional, after.ExtraPlay);

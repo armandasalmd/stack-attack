@@ -35,6 +35,7 @@ These are Hybrid rules that the drawer does not offer:
 - Playing again after any burn.
 - The **Swap phase**, and the lowest non-power card in hand starting the Match.
 - **Pick up** is allowed whenever the Stack is not empty. Nobody may pass on an empty Stack.
+- Drawing back up to 3 happens at the end of the **Turn**, and the turn ends by itself after a play when there is no extra play or nothing more to play (auto end turn).
 - A **Hand** of 3, and **Face-up cards** played straight from the table.
 - **Forfeit** ends the Match for everyone.
 

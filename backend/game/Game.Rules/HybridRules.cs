@@ -18,7 +18,6 @@ internal sealed class HybridRules(RuleOptions options, IReadOnlyDictionary<Rank,
     public const int MinPlayers = 2;
     public const int MaxPlayers = 5;
     private const int CardsPerLayer = 3;
-    private const int HandSize = 3;
 
     /// <summary>Where the current player must play from: hand first, then face-up cards, then blind cards.</summary>
     private enum PlayFrom
@@ -26,6 +25,13 @@ internal sealed class HybridRules(RuleOptions options, IReadOnlyDictionary<Rank,
         Hand,
         FaceUp,
         Blind,
+
+        /// <summary>
+        /// The hand is empty but the draw pile is not (an extra play emptied the hand mid-turn). The reserve
+        /// is only played once the draw pile is empty too, so nothing is playable until the turn ends and
+        /// the player draws. <see cref="AutoEndTurn"/> ends such a turn straight away.
+        /// </summary>
+        Nothing,
     }
 
     // ---------------------------------------------------------------- deal
@@ -113,7 +119,11 @@ internal sealed class HybridRules(RuleOptions options, IReadOnlyDictionary<Rank,
 
     private IEnumerable<Move> LegalPlays(MatchState state, PlayerState player)
     {
-        var from = From(player);
+        var from = From(state, player);
+        if (from == PlayFrom.Nothing)
+        {
+            return [];
+        }
         if (from == PlayFrom.Blind)
         {
             // Any blind card may be flipped; whether it is played or picked up is decided when it is turned.
@@ -250,9 +260,9 @@ internal sealed class HybridRules(RuleOptions options, IReadOnlyDictionary<Rank,
     private ApplyResult ApplyFlip(MatchState state, FlipBlindCard flip)
     {
         var player = state.Player(flip.Seat);
-        switch (From(player))
+        switch (From(state, player))
         {
-            case PlayFrom.Hand:
+            case PlayFrom.Hand or PlayFrom.Nothing:
                 return new ApplyResult.Rejected(MustPlayFromHand);
             case PlayFrom.FaceUp:
                 return new ApplyResult.Rejected(MustPlayFaceUpFirst);
@@ -278,8 +288,14 @@ internal sealed class HybridRules(RuleOptions options, IReadOnlyDictionary<Rank,
 
     private static ApplyResult ApplyEndTurn(MatchState state, int seat) =>
         state.ExtraPlay == ExtraPlay.Optional
-            ? new ApplyResult.Accepted(PassTurn(state, seat), [])
+            ? EndTurnNow(state, seat)
             : new ApplyResult.Rejected(NoExtraPlayToEnd);
+
+    private static ApplyResult.Accepted EndTurnNow(MatchState state, int seat)
+    {
+        var events = new List<MatchEvent>();
+        return new ApplyResult.Accepted(Turn.End(state, seat, events), events);
+    }
 
     private static ApplyResult ApplyPickUp(MatchState state, int seat)
     {
@@ -315,8 +331,8 @@ internal sealed class HybridRules(RuleOptions options, IReadOnlyDictionary<Rank,
         }
 
         var player = state.Player(play.Seat);
-        var from = From(player);
-        if (from == PlayFrom.Hand && play.Source != CardSource.Hand)
+        var from = From(state, player);
+        if (from is PlayFrom.Hand or PlayFrom.Nothing && play.Source != CardSource.Hand)
         {
             return MustPlayFromHand;
         }
@@ -345,8 +361,8 @@ internal sealed class HybridRules(RuleOptions options, IReadOnlyDictionary<Rank,
     }
 
     /// <summary>
-    /// Cards that already left the player go onto the stack, then the power card (if any) acts, the
-    /// player draws back up to 3, and the turn either continues or passes.
+    /// Cards that already left the player go onto the stack, then the power card (if any) acts. The turn
+    /// is left open with the mover (see <see cref="AfterCardsPlayed"/>).
     /// </summary>
     private MatchState PutOnStack(MatchState state, int seat, IReadOnlyList<Card> cards, List<MatchEvent> events)
     {
@@ -366,8 +382,7 @@ internal sealed class HybridRules(RuleOptions options, IReadOnlyDictionary<Rank,
                 break;
         }
 
-        state = Draw(state, seat, events);
-        return ContinueOrPass(state, seat, extraPlay, events);
+        return AfterCardsPlayed(state, seat, extraPlay, events);
     }
 
     private static MatchState PickUpStack(MatchState state, int seat, List<MatchEvent> events)
@@ -375,41 +390,22 @@ internal sealed class HybridRules(RuleOptions options, IReadOnlyDictionary<Rank,
         var player = state.Player(seat);
         events.Add(new StackPickedUp(seat, state.Stack.Count));
         state = state.WithPlayer(player with { Hand = player.Hand.AddRange(state.Stack) }) with { Stack = [] };
-        return PassTurn(state, seat);
+        return Turn.End(state, seat, events);
     }
 
     /// <summary>
-    /// Draw back up to 3 cards while the draw pile lasts. This runs after every play rather than once at
-    /// the end of the turn, so an extra play never starts from an empty hand while cards are left to draw
-    /// (which would leave the player with nothing they are allowed to play).
+    /// After a play: a player with no cards left finishes (and the match may end; a finished player has
+    /// nothing to draw, since the reserve is only played once the draw pile is empty). Otherwise the turn
+    /// stays open with the mover, marked with the extra play this card earned (if any): the house-rule
+    /// decorators may still add one (four or three of a kind), and then <see cref="AutoEndTurn"/>, the
+    /// outermost decorator, ends the turn unless an extra play is left with something to play.
     /// </summary>
-    private static MatchState Draw(MatchState state, int seat, List<MatchEvent> events)
-    {
-        var player = state.Player(seat);
-        var count = Math.Min(HandSize - player.Hand.Count, state.DrawPile.Count);
-        if (count <= 0)
-        {
-            return state;
-        }
-
-        events.Add(new CardsDrawn(seat, count));
-        var drawn = state.DrawPile.GetRange(0, count); // index 0 is the top of the draw pile
-        return state.WithPlayer(player with { Hand = player.Hand.AddRange(drawn) }) with
-        {
-            DrawPile = state.DrawPile.RemoveRange(0, count),
-        };
-    }
-
-    /// <summary>
-    /// After a play: a player with no cards left finishes (and the match may end); otherwise they play
-    /// again if the play earned it, or the turn passes.
-    /// </summary>
-    private static MatchState ContinueOrPass(MatchState state, int seat, ExtraPlay extraPlay, List<MatchEvent> events)
+    private static MatchState AfterCardsPlayed(MatchState state, int seat, ExtraPlay extraPlay, List<MatchEvent> events)
     {
         var player = state.Player(seat);
         if (player.HasCards)
         {
-            return extraPlay == ExtraPlay.None ? PassTurn(state, seat) : state.WithExtraPlay(seat, extraPlay);
+            return state.WithExtraPlay(seat, extraPlay);
         }
 
         var place = state.Players.Count(p => p.IsFinished) + 1;
@@ -423,20 +419,7 @@ internal sealed class HybridRules(RuleOptions options, IReadOnlyDictionary<Rank,
             events.Add(new MatchEnded(loser));
             return EndMatch(state, loser);
         }
-        return PassTurn(state, seat);
-    }
-
-    /// <summary>The turn goes to the next seat, in seat order and wrapping round, that has not finished.</summary>
-    private static MatchState PassTurn(MatchState state, int seat)
-    {
-        var next = seat;
-        do
-        {
-            next = next % state.Players.Count + 1;
-        }
-        while (state.Player(next).IsFinished);
-
-        return state with { CurrentSeat = next, ExtraPlay = ExtraPlay.None };
+        return Turn.PassToNext(state, seat);
     }
 
     /// <summary>The loser takes the last place; players who were still holding cards get no place.</summary>
@@ -449,8 +432,9 @@ internal sealed class HybridRules(RuleOptions options, IReadOnlyDictionary<Rank,
             Loser = loser,
         };
 
-    private static PlayFrom From(PlayerState player) =>
+    private static PlayFrom From(MatchState state, PlayerState player) =>
         !player.Hand.IsEmpty ? PlayFrom.Hand
+        : !state.DrawPile.IsEmpty ? PlayFrom.Nothing
         : !player.FaceUp.IsEmpty ? PlayFrom.FaceUp
         : PlayFrom.Blind;
 
