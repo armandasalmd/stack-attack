@@ -10,9 +10,9 @@ Spike for issue #5. Stack Attack is a rebrand of the old **Luggage** game. This 
 
 ## 1. Summary
 
-Luggage is a **Shithead / Palace style shedding game**. Each player has 3 face-down cards, 3 face-up cards on top of them and a hand of 3. You must play a card of equal or higher rank on the pile, or pick the whole pile up. Power cards (2, 5, 10) break the ordering. The first player to get rid of all their cards wins, and the last one left loses.
+Luggage is a shedding game from the **Palace** family (also sold as Karma). Each player has 3 face-down cards, 3 face-up cards on top of them and a hand of 3. You must play a card of equal or higher rank on the pile, or pick the whole pile up. Power cards (2, 5, 10) break the ordering. The first player to get rid of all their cards wins, and the last one left loses.
 
-Only one rule set ("Classic") was implemented on the server. Three more ("Classic, any of same kind", "More power cards", "Shithead") exist only as rules text and a disabled dropdown in the UI.
+Only one rule set ("Classic") was implemented on the server. Three more ("Classic, any of same kind", "More power cards", and a standard Palace variant) exist only as rules text and a disabled dropdown in the UI.
 
 The legacy server logic and the legacy rules text **disagree in several places** (section 2.9). The code is the more reliable record of how the game actually played, but some of its behaviour looks like bugs. The owner settled those cases in section 6 and ADR 0007.
 
@@ -35,7 +35,7 @@ The legacy server logic and the legacy rules text **disagree in several places**
 | Luggage storage | The 6 table cards are one comma-separated string. Slots 0–2 are face down and 3–5 face up; a taken card leaves an empty slot (`",,,,,"` means all gone). `api:.../playCards/PlayCards.ts` `takeUpLuggage` | **Drop** the encoding. Use two typed lists. |
 | First card | Text says to reveal the first card of the draw pile to start the pile. Not implemented: the pile starts empty. | **Drop.** The stack starts empty (Q4). |
 | Starting player | Text: the player to the dealer's right. Code: always seat 1, the room creator (`activeSeatId: 1`). | **Change.** Seat 1 always starting favours the host. **Decided** (Q4): lowest non-power card in hand starts; ties go to the lower seat. |
-| Swap phase | The Shithead variant text lets players swap hand cards with face-up cards before play (`ShitheadRules.tsx`). Not implemented. | **Keep**: Hybrid has a swap phase (Q3). |
+| Swap phase | The standard Palace variant's rules text lets players swap hand cards with face-up cards before play (`ui:src/components/templates/GameRulesTab/rules/`). Not implemented. | **Keep**: Hybrid has a swap phase (Q3). |
 
 ### 2.3 Turn flow
 
@@ -70,7 +70,7 @@ From `ClassicEngine.shouldDestroy` and `PlayCards.ts`:
 
 - Playing a **10** burns the pile: all its cards leave the game (`deadCardsCount` goes up).
 - Playing **4 of the same rank within one turn** burns the pile.
-- **Keep** both. Whether four of a kind *across* turns burns (Shithead does this) is **decided** (Q5): yes, four of a kind on top of the stack burns across turns.
+- **Keep** both. Whether four of a kind *across* turns burns (standard Palace does this) is **decided** (Q5): yes, four of a kind on top of the stack burns across turns.
 
 ### 2.6 Special cards (Classic)
 
@@ -95,7 +95,7 @@ Text: `ui:.../rules/ClassicRules.tsx`. Behaviour: `ClassicEngine.ts`.
 | Setting | Legacy | Verdict |
 | --- | --- | --- |
 | Player count | 2–5, fixed when the room is created (`api:src/features/lobby/models/CreateLobbyRequest.ts`, `ui:.../PlayersSelect.tsx`). With 5 players, 45 cards are dealt and 7 stay in the draw pile. | **Keep** 2–5. The match starts when the room is full and everyone is ready. |
-| Rule set | Server: `"classic"` only (`api:src/utils/Lobby.ts`). UI lists Classic, "Classic (any of same kind)", "More power cards (3, 7, 8)" and "Shithead", the last three disabled (`ui:src/components/molecules/GameRulesSelect/GameRulesSelect.tsx`). | **Change.** Stage 1 ships **one** rule set. Variants come later as options on one engine, not as copies of it. Stage 1 uses **Hybrid** (Q1, ADR 0007). |
+| Rule set | Server: `"classic"` only (`api:src/utils/Lobby.ts`). UI lists Classic, "Classic (any of same kind)", "More power cards (3, 7, 8)" and a standard Palace variant, the last three disabled (`ui:src/components/molecules/GameRulesSelect/GameRulesSelect.tsx`). | **Change.** Stage 1 ships **one** rule set. Variants come later as options on one engine, not as copies of it. Stage 1 uses **Hybrid** (Q1, ADR 0007). |
 | More power cards | 3: the next player picks up the pile. 7: the next player must play 7 or lower. 8: the next player plays an 8 or skips. Text only (`MorePowerCardsRules.tsx`). | **Later**, as an option on the Hybrid engine (Q1). Not in Stage 1. |
 | Private room | `isPrivate` hides a room from the public list (`ILobbyModel`). | Stage 1 rooms are join-by-code only, which is effectively private. Public listing: see section 4. |
 | Game price | 0–10K coin buy-in (`api:src/utils/Lobby.ts` `gamePrices`) | **Keep** as the **entry fee**, from Stage 4 (ADR 0007). Not in Stage 1. |
@@ -203,7 +203,7 @@ Ideas only; each is rebuilt in the right service. Nothing here pulls a later sta
 
 All open questions are answered. The rule set and the economy are recorded in [ADR 0007](adr/0007-hybrid-rule-set-and-coin-economy.md), and the vocabulary is in `GLOSSARY.md`. Next step: `/to-spec` for the Stage 1 rules engine.
 
-- [x] **Q1. Stage 1 rule set**: **Hybrid**. Shithead base (any number of the same rank, swap phase, face-up cards played from the table) plus the legacy 5 (wild, and you may play again).
+- [x] **Q1. Stage 1 rule set**: **Hybrid**. Standard Palace base (any number of the same rank, swap phase, face-up cards played from the table) plus the legacy 5 (wild, and you may play again).
 - [x] **Q2. Continuations**: after a 5 or a 10 the same player may play any card; after a 10 they play onto a fresh stack. Triples and quads must still beat the top card. Three of a kind does **not** give another play.
 - [x] **Q3. Swap phase**: yes (part of Hybrid).
 - [x] **Q4. Start of match**: the stack starts empty. The player with the lowest non-power card in hand starts; ties go to the lower seat.

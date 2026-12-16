@@ -23,7 +23,8 @@ The card game's rules are decided in ADR 0007 (the **Hybrid** rule set); this fi
 
 | Term | Meaning | Avoid |
 | --- | --- | --- |
-| **Rule set** | A named set of game rules a **Room** is created with. Stage 1 has one: **Hybrid**. | game mode, variant |
+| **Rule set** | The rules a **Match** is played by: a named base (Stage 1 has one, **Hybrid**) plus the **House rules** switched on for its **Room**. | game mode, variant |
+| **House rule** | An optional rule the **Room** owner switches on or off before the **Match** starts, changing the base rules (e.g. three of a kind gives an extra play). | toggle, modifier, setting |
 | **Seat** | A player's fixed position in a **Match**, 1 to 5. Turn order follows seats. | position, slot |
 | **Hand** | The cards a player holds and can see. Refilled to 3 from the **Draw pile** while it lasts. | |
 | **Draw pile** | The undealt cards players draw from. | deck, source deck |
@@ -37,7 +38,7 @@ The card game's rules are decided in ADR 0007 (the **Hybrid** rule set); this fi
 | **Burn** | To remove the whole **Stack** from the **Match**. | destroy, eliminate, clear |
 | **Pick up** | To take the whole **Stack** into your **Hand** instead of playing. | take home |
 | **Place** | A player's finishing position in a **Match** (1st, 2nd, ...). | player state |
-| **Loser** | The last player left holding cards; the **Match** ends when only they remain. | looser, shithead |
+| **Loser** | The last player left holding cards; the **Match** ends when only they remain. | looser |
 | **Forfeit** | To quit a **Match** before it ends. The forfeiting player is the **Loser** and the match ends for everyone. | surrender, leave |
 
 ## Economy

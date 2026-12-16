@@ -5,7 +5,7 @@
 
 ## Context
 
-"Game rules" was an open decision in ADR 0001. Stack Attack rebrands the old Luggage game, which is a Shithead-style shedding game. The spike in issue #5 (`docs/legacy-notes.md`) found several problems:
+"Game rules" was an open decision in ADR 0001. Stack Attack rebrands the old Luggage game, which is a shedding game from the **Palace** family (also sold as Karma). The spike in issue #5 (`docs/legacy-notes.md`) found several problems:
 
 - The legacy server only implemented one rule set, "Classic" (power cards 2, 5, 10).
 - That rule set had bugs, and its rules text disagreed with its code.
@@ -19,7 +19,7 @@ The owner answered the spike's open questions on 2026-12-16. This ADR records th
 
 ### Stage 1 ships one rule set: Hybrid
 
-Hybrid uses a Shithead base and adds Luggage's 5.
+Hybrid uses a standard Palace base and adds Luggage's 5.
 
 - **Players and deck**: 2–5 players and one 52-card deck. Ranks run from 2 (low) to A (high); suits do not matter.
 - **Deal**: each player gets 3 blind cards, then 3 face-up cards on top, then a hand of 3. The rest is the draw pile.
@@ -39,7 +39,7 @@ Hybrid uses a Shithead base and adds Luggage's 5.
 - **End**: players finish in order and get places. The last player still holding cards is the loser, and the match ends.
 - **Forfeit**: a forfeit ends the match for everyone, and the forfeiting player is the loser.
 
-Other rule sets (standard Shithead, Luggage "Classic", or 3/7/8 power cards) come later as **options on the same engine**, not as copies of it.
+Other variants (standard Palace, Luggage "Classic", or 3/7/8 power cards) come later as **house rules**: options on the same engine, not copies of it (ADR 0008).
 
 ### The coin economy is kept, and owned by progression
 
@@ -49,7 +49,7 @@ The game service does **not** move coins. It reports each player's place in `Mat
 
 ## Alternatives considered
 
-- **Standard Shithead.** Well known, but it would drop the 5 that Luggage players knew.
+- **Standard Palace.** Well known, but it would drop the 5 that Luggage players knew.
 - **Luggage "Classic" with its bugs fixed.** Its restrictions on playing several cards (a pair only on an empty stack, otherwise triples or quads) were confusing and inconsistent. It also moved face-up cards into the hand all at once and had no swap phase.
 - **Forfeiting player drops out while the rest play on.** The owner kept the legacy behaviour (the match ends for everyone) because it is simpler and keeps the payouts easy to reason about.
 - **No economy, only XP and ranks.** Simpler, and it avoids looking like gambling. The owner chose to keep coins because they are core to the game's appeal, as in Durak apps.
