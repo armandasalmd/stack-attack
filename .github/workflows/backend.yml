@@ -24,6 +24,12 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '11.0.x'
+      # NuGet packages and local tools, keyed on everything that pins a version.
+      - uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('backend/**/*.csproj', 'backend/Directory.Build.props', 'backend/.config/dotnet-tools.json') }}
+          restore-keys: nuget-${{ runner.os }}-
       - run: dotnet format StackAttack.slnx --verify-no-changes
       - run: dotnet build StackAttack.slnx
       - run: dotnet test StackAttack.slnx --no-build

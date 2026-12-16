@@ -1,7 +1,8 @@
 # Runs the whole stack: `task up` (or `docker compose -f infra/docker-compose.yml up --build`).
 # Web:      http://localhost:3000
-# Game:     http://localhost:8080/healthz
-# Accounts: http://localhost:8081/healthz
+# Game:     http://localhost:8080/healthz, API docs at /scalar
+# Accounts: http://localhost:8081/healthz, API docs at /scalar
+# /healthz answers "Healthy" (200) or "Unhealthy" (503) as plain text.
 services:
   game:
     build:
