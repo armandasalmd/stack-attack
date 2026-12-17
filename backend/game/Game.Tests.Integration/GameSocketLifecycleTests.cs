@@ -85,21 +85,24 @@ public class GameSocketLifecycleTests : IAsyncLifetime
     public async Task Same_guest_connecting_again_replaces_the_first_connection()
     {
         var factory = Factory();
-        var (first, firstHello) = await GameSocket.ConnectAndIdentifyAsync(factory, GameSocket.GuestA);
+        var registry = factory.Services.GetRequiredService<ConnectionRegistry>();
+        var (first, _) = await GameSocket.ConnectAndIdentifyAsync(factory, GameSocket.GuestA);
         await using var _ = first;
 
         var (second, secondHello) = await GameSocket.ConnectAndIdentifyAsync(factory, GameSocket.GuestA);
         await using var __ = second;
 
         Assert.Equal((int)GameCloseCode.Replaced, await first.ReceiveCloseAsync());
-        var replaced = await _disconnects.NextAsync();
-        Assert.Equal((firstHello.ConnectionId, GameCloseCode.Replaced), (replaced.Connection.Id, replaced.CloseCode));
 
         // The second connection still works and is still the player's registered one.
         await second.SendAsync(new Ping(SentAt: 7));
         Assert.Equal(new Ping(7), await second.ReceiveAsync());
-        var registry = factory.Services.GetRequiredService<ConnectionRegistry>();
-        Assert.Equal(secondHello.ConnectionId, registry.Find(replaced.Player)?.Id);
+        Assert.Equal(secondHello.ConnectionId, registry.Find(new PlayerIdentity(GameSocket.GuestA))?.Id);
+
+        // The player never went offline, so the disconnected hook first runs when the second connection ends.
+        await second.CloseAsync();
+        var disconnect = await _disconnects.NextAsync();
+        Assert.Equal(secondHello.ConnectionId, disconnect.Connection.Id);
     }
 
     [Fact]
@@ -139,8 +142,9 @@ public class GameSocketLifecycleTests : IAsyncLifetime
         private readonly Channel<(IConnection Connection, PlayerIdentity Player, GameCloseCode? CloseCode)> _seen =
             Channel.CreateUnbounded<(IConnection, PlayerIdentity, GameCloseCode?)>();
 
-        public ValueTask OnDisconnectedAsync(IConnection connection, PlayerIdentity player, GameCloseCode? closeCode) =>
-            _seen.Writer.WriteAsync((connection, player, closeCode));
+        public ValueTask OnDisconnectedAsync(
+            IConnection connection, PlayerIdentity player, GameCloseCode? closeCode, CancellationToken cancellationToken) =>
+            _seen.Writer.WriteAsync((connection, player, closeCode), cancellationToken);
 
         public async Task<(IConnection Connection, PlayerIdentity Player, GameCloseCode? CloseCode)> NextAsync()
         {

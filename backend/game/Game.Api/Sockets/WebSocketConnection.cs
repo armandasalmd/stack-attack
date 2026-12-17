@@ -60,10 +60,14 @@ public sealed class WebSocketConnection : IConnection, IAsyncDisposable
 
     public PlayerIdentity Player => _player ?? throw new InvalidOperationException("The connection has not identified yet.");
 
-    /// <summary>How the connection ended: our code, the client's code, or <c>null</c> if it dropped without one.</summary>
+    /// <summary>
+    /// How the connection ended: our code, or the code the client sent (any number, not only
+    /// <see cref="GameCloseCode"/> members), or <c>null</c> if it dropped without a close frame.
+    /// </summary>
     public GameCloseCode? CloseCode => _closeCode == 0 ? null : (GameCloseCode)_closeCode;
 
-    private bool IsClosing => Volatile.Read(ref _closeCode) != 0 || _abort.IsCancellationRequested;
+    /// <summary>Whether the connection is closing or gone: <see cref="Close"/> was called, the client closed, or it dropped.</summary>
+    public bool IsClosing => Volatile.Read(ref _closeCode) != 0 || _abort.IsCancellationRequested;
 
     /// <summary>Fixes the player once the identify step accepted the client.</summary>
     public void SetPlayer(PlayerIdentity player)
@@ -97,6 +101,11 @@ public sealed class WebSocketConnection : IConnection, IAsyncDisposable
 
     public void Close(GameCloseCode code)
     {
+        if (_abort.IsCancellationRequested)
+        {
+            return; // dropped already (and _abort may be disposed): nothing left to close
+        }
+
         if (Interlocked.CompareExchange(ref _closeCode, (int)code, 0) != 0)
         {
             return; // already closing; the first code wins
@@ -126,6 +135,7 @@ public sealed class WebSocketConnection : IConnection, IAsyncDisposable
         return message;
     }
 
+    // Reads messages until one is valid to hand out, or the connection has finished closing (null).
     private async Task<GameMessage?> ReceiveNextAsync(CancellationToken cancellationToken)
     {
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _abort.Token);
@@ -135,14 +145,16 @@ public sealed class WebSocketConnection : IConnection, IAsyncDisposable
             while (true)
             {
                 buffer.ResetWrittenCount();
-                var frame = await ReceiveFrameAsync(buffer, linked.Token);
+                var kind = await ReceiveWholeMessageAsync(buffer, linked.Token);
 
-                if (frame == FrameKind.Close)
+                if (kind == MessageKind.Close)
                 {
                     // The client closed (or answered our close). Remember its code if we had none, then let the
                     // writer echo the close frame, which finishes the handshake.
                     Interlocked.CompareExchange(ref _closeCode, (int)(_socket.CloseStatus ?? WebSocketCloseStatus.Empty), 0);
                     _outbound.Writer.TryComplete();
+                    // Give the writer a deadline too, in case the client stops reading before the echo goes out.
+                    _abort.CancelAfter(GameProtocol.CloseHandshakeTimeout);
                     return null;
                 }
 
@@ -151,11 +163,11 @@ public sealed class WebSocketConnection : IConnection, IAsyncDisposable
                     continue; // closing: discard everything until the client's close frame
                 }
 
-                if (frame == FrameKind.TooBig)
+                if (kind == MessageKind.TooBig)
                 {
                     Close(GameCloseCode.MessageTooBig);
                 }
-                else if (frame == FrameKind.Binary || Parse(buffer.WrittenSpan) is not { } message)
+                else if (kind == MessageKind.Binary || Parse(buffer.WrittenSpan) is not { } message)
                 {
                     Close(GameCloseCode.PolicyViolation);
                 }
@@ -173,32 +185,30 @@ public sealed class WebSocketConnection : IConnection, IAsyncDisposable
         }
     }
 
-    private enum FrameKind { Text, Binary, TooBig, Close }
+    private enum MessageKind { Text, Binary, TooBig, Close }
 
-    // Reads one whole message, which may arrive in several frames, into buffer. Past MaxMessageBytes it keeps
-    // reading to the end of the message (so the socket stays in a sane state) but stops storing it.
-    private async Task<FrameKind> ReceiveFrameAsync(ArrayBufferWriter<byte> buffer, CancellationToken cancellationToken)
+    // Reads one whole message, which may arrive in several frames, into buffer. Returns TooBig as soon as the
+    // message passes MaxMessageBytes, without waiting for its end: a client streaming one endless message is
+    // closed too. The rest of that message is then read and discarded while the connection closes.
+    private async Task<MessageKind> ReceiveWholeMessageAsync(ArrayBufferWriter<byte> buffer, CancellationToken cancellationToken)
     {
-        var tooBig = false;
         ValueWebSocketReceiveResult result;
         do
         {
-            var space = tooBig ? buffer.GetMemory(4096)[..4096] : buffer.GetMemory(4096);
-            result = await _socket.ReceiveAsync(space, cancellationToken);
-            if (!tooBig)
+            result = await _socket.ReceiveAsync(buffer.GetMemory(4096), cancellationToken);
+            buffer.Advance(result.Count);
+            if (buffer.WrittenCount > GameProtocol.MaxMessageBytes)
             {
-                buffer.Advance(result.Count);
-                tooBig = buffer.WrittenCount > GameProtocol.MaxMessageBytes;
+                return MessageKind.TooBig;
             }
         }
         while (!result.EndOfMessage);
 
         return result.MessageType switch
         {
-            WebSocketMessageType.Close => FrameKind.Close,
-            _ when tooBig => FrameKind.TooBig,
-            WebSocketMessageType.Binary => FrameKind.Binary,
-            _ => FrameKind.Text,
+            WebSocketMessageType.Close => MessageKind.Close,
+            WebSocketMessageType.Binary => MessageKind.Binary,
+            _ => MessageKind.Text,
         };
     }
 

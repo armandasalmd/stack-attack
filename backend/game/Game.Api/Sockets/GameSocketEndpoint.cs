@@ -25,9 +25,10 @@ public sealed class GameSocketEndpoint(
 
         // Stops cross-site WebSocket hijacking: a page on another site could otherwise open a socket here from
         // a player's browser. The WebSocket middleware's AllowedOrigins (Program.cs) checks this on a real
-        // server; this repeats it because the in-memory test server bypasses that middleware.
+        // server (also ignoring case); this repeats it because the in-memory test server bypasses that middleware.
         var origin = context.Request.Headers.Origin.ToString();
-        if (_options.AllowedOrigin != "*" && origin.Length > 0 && origin != _options.AllowedOrigin)
+        if (_options.AllowedOrigin != "*" && origin.Length > 0
+            && !string.Equals(origin, _options.AllowedOrigin, StringComparison.OrdinalIgnoreCase))
         {
             context.Response.StatusCode = StatusCodes.Status403Forbidden;
             return;
@@ -35,16 +36,15 @@ public sealed class GameSocketEndpoint(
 
         var socket = await context.WebSockets.AcceptWebSocketAsync();
         var connection = new WebSocketConnection(socket, logger);
-        PlayerIdentity? player = null;
+        var wentOffline = false;
         try
         {
             // On host shutdown, close with 1001 so clients know to reconnect later. Disposing the registration
             // when the connection ends stops it firing for a connection that is already gone.
             await using var stopping = lifetime.ApplicationStopping.Register(() => connection.Close(GameCloseCode.GoingAway));
-            player = await IdentifyAsync(connection, context.RequestAborted);
-            if (player is not null)
+            if (await IdentifyAsync(connection, context.RequestAborted))
             {
-                await RunAsync(connection, player, context.RequestAborted);
+                wentOffline = await RunAsync(connection, context.RequestAborted);
             }
         }
         finally
@@ -53,49 +53,41 @@ public sealed class GameSocketEndpoint(
             await connection.DisposeAsync();
         }
 
-        if (player is not null)
+        if (wentOffline)
         {
-            logger.LogInformation("Player {PlayerId} disconnected from {ConnectionId} ({CloseCode}).", player.PlayerId, connection.Id, connection.CloseCode);
-            foreach (var handler in disconnectedHandlers)
-            {
-                await handler.OnDisconnectedAsync(connection, player, connection.CloseCode);
-            }
+            await NotifyDisconnectedAsync(connection);
         }
     }
 
-    // After identify: registers the connection and hands each message to the dispatcher until it closes.
-    private async Task RunAsync(WebSocketConnection connection, PlayerIdentity player, CancellationToken cancellationToken)
+    // The first message must be a valid Identify, within the identify timeout. Returns false after starting to
+    // close the connection with the matching code.
+    private async Task<bool> IdentifyAsync(WebSocketConnection connection, CancellationToken cancellationToken)
     {
-        registry.Register(connection);
-        logger.LogInformation("Player {PlayerId} connected as {ConnectionId}.", player.PlayerId, connection.Id);
-        try
-        {
-            while (await connection.ReceiveAsync(cancellationToken) is { } message)
-            {
-                await dispatcher.DispatchAsync(connection, message, cancellationToken);
-            }
-        }
-        catch (Exception e) when (e is not OperationCanceledException)
-        {
-            // A handler bug: log it and tell the client, instead of leaving it waiting for a reply.
-            logger.LogError(e, "Handling a message on connection {ConnectionId} failed.", connection.Id);
-            connection.Close(GameCloseCode.InternalError);
-        }
-        finally
-        {
-            registry.Remove(connection);
-        }
-    }
-
-    // The first message must be a valid Identify, within the identify timeout. Returns the player, or null after
-    // starting to close the connection with the matching code.
-    private async Task<PlayerIdentity?> IdentifyAsync(WebSocketConnection connection, CancellationToken cancellationToken)
-    {
-        // A timer instead of cancelling the receive: cancelling a WebSocket receive aborts the socket, and then
-        // the client would never see the 1008 close code.
+        // A timer that closes with 1008, instead of cancelling the receive: cancelling a WebSocket receive aborts
+        // the socket, and then the client would never see the close code.
         using var timeout = new CancellationTokenSource(_options.IdentifyTimeout);
-        await using var onTimeout = timeout.Token.Register(() => connection.Close(GameCloseCode.PolicyViolation));
+        PlayerIdentity? player;
+        await using (timeout.Token.Register(() => connection.Close(GameCloseCode.PolicyViolation)))
+        {
+            player = await ReadPlayerAsync(connection, timeout.Token, cancellationToken);
+        }
 
+        // The timer can't fire any more (disposing the registration waits for a callback already running).
+        // If it fired before, the connection is closing and must not be registered or welcomed.
+        if (player is null || connection.IsClosing)
+        {
+            return false;
+        }
+
+        connection.SetPlayer(player);
+        connection.Send(new ServerHello(GameProtocol.Version, connection.Id));
+        return true;
+    }
+
+    // Reads the first message and asks the IPlayerIdentifier who it is. Returns null after starting to close.
+    private async Task<PlayerIdentity?> ReadPlayerAsync(
+        WebSocketConnection connection, CancellationToken identifyTimeout, CancellationToken cancellationToken)
+    {
         var first = await connection.ReceiveAsync(cancellationToken);
         if (first is not Identify identify)
         {
@@ -109,50 +101,68 @@ public sealed class GameSocketEndpoint(
             return null;
         }
 
-        var player = await identifier.IdentifyAsync(identify, cancellationToken);
-        if (player is null)
+        // The identifier may be slow (Stage 3 verifies a token), so it stops when the identify time is up.
+        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, identifyTimeout);
+        try
         {
-            connection.Close(GameCloseCode.PolicyViolation);
-            return null;
+            var player = await identifier.IdentifyAsync(identify, deadline.Token);
+            if (player is null)
+            {
+                connection.Close(GameCloseCode.PolicyViolation);
+            }
+
+            return player;
         }
-
-        connection.SetPlayer(player);
-        // False if the timeout fired meanwhile; the connection is closing then.
-        return connection.Send(new ServerHello(GameProtocol.Version, connection.Id)) ? player : null;
-    }
-}
-
-public static class GameSocketExtensions
-{
-    /// <summary>Registers the game socket services.</summary>
-    public static IServiceCollection AddGameSockets(this IServiceCollection services)
-    {
-        services.AddSingleton<IPlayerIdentifier, GuestPlayerIdentifier>();
-        services.AddSingleton<ConnectionRegistry>();
-        services.AddSingleton<GameMessageDispatcher>();
-        services.AddSingleton<GameSocketEndpoint>();
-        return services;
+        catch (OperationCanceledException) when (identifyTimeout.IsCancellationRequested)
+        {
+            return null; // the timer has already closed the connection with 1008
+        }
     }
 
-    /// <summary>Accepts WebSockets and maps the game socket at <c>/ws</c>, outside the OpenAPI document.</summary>
-    public static WebApplication MapGameSocket(this WebApplication app, GameOptions options)
+    // After identify: registers the connection and hands each message to the dispatcher until it closes.
+    // Returns whether the player went offline, i.e. no newer connection replaced this one.
+    private async Task<bool> RunAsync(WebSocketConnection connection, CancellationToken cancellationToken)
     {
-        var webSockets = new WebSocketOptions
+        registry.Register(connection);
+        logger.LogInformation("Player {PlayerId} connected as {ConnectionId}.", connection.Player.PlayerId, connection.Id);
+        try
         {
-            // The server pings each client at the protocol level (browsers answer automatically) and drops a
-            // connection that doesn't answer within the timeout. The app-level Ping is only for round-trip time.
-            KeepAliveInterval = TimeSpan.FromSeconds(20),
-            KeepAliveTimeout = TimeSpan.FromSeconds(20),
-        };
-        if (options.AllowedOrigin != "*")
+            while (await connection.ReceiveAsync(cancellationToken) is { } message)
+            {
+                await dispatcher.DispatchAsync(connection, message, cancellationToken);
+            }
+        }
+        catch (Exception e)
         {
-            // CORS doesn't cover WebSockets. A browser upgrade from any other Origin gets 403.
-            webSockets.AllowedOrigins.Add(options.AllowedOrigin);
+            // The boundary for one connection: whatever a handler throws, the server answers with a close code
+            // instead of leaving the client waiting. A cancelled request is not a bug, so it isn't logged.
+            if (!(e is OperationCanceledException && cancellationToken.IsCancellationRequested))
+            {
+                logger.LogError(e, "Handling a message on connection {ConnectionId} failed.", connection.Id);
+            }
+
+            connection.Close(GameCloseCode.InternalError); // does nothing if it is already closing
         }
 
-        app.UseWebSockets(webSockets);
-        app.Map("/ws", (HttpContext context, GameSocketEndpoint endpoint) => endpoint.HandleAsync(context))
-            .ExcludeFromDescription();
-        return app;
+        return registry.Remove(connection);
+    }
+
+    private async Task NotifyDisconnectedAsync(WebSocketConnection connection)
+    {
+        logger.LogInformation(
+            "Player {PlayerId} disconnected from {ConnectionId} ({CloseCode}).",
+            connection.Player.PlayerId, connection.Id, connection.CloseCode);
+        foreach (var handler in disconnectedHandlers)
+        {
+            try
+            {
+                await handler.OnDisconnectedAsync(connection, connection.Player, connection.CloseCode, lifetime.ApplicationStopping);
+            }
+            catch (Exception e)
+            {
+                // One failing handler must not stop the others from cleaning up.
+                logger.LogError(e, "Disconnected handler {Handler} failed for {ConnectionId}.", handler.GetType().Name, connection.Id);
+            }
+        }
     }
 }
