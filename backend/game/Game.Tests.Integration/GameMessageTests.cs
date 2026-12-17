@@ -41,6 +41,16 @@ public class GameMessageTests
     }
 
     [Fact]
+    public void Identify_round_trips_with_a_type_discriminator()
+    {
+        var guestId = "0b6f2a59-6d3e-4f53-9a4c-2f1a4f7f9c11";
+        var json = JsonSerializer.Serialize<GameMessage>(new Identify(ProtocolVersion: 1, GuestId: guestId), Web);
+
+        Assert.Equal($$"""{"type":"identify","protocolVersion":1,"guestId":"{{guestId}}"}""", json);
+        Assert.Equal(new Identify(1, guestId), JsonSerializer.Deserialize<GameMessage>(json, Web));
+    }
+
+    [Fact]
     public void ServerHello_serializes_with_a_type_discriminator()
     {
         var json = JsonSerializer.Serialize<GameMessage>(new ServerHello(ProtocolVersion: 1, ConnectionId: "c1"), Web);

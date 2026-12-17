@@ -4,6 +4,7 @@ using StackAttack.Core.Configuration;
 using StackAttack.Core.Health;
 using StackAttack.Core.Http;
 using StackAttack.Game.Api;
+using StackAttack.Game.Api.Sockets;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -17,6 +18,7 @@ builder.WebHost.UseUrls(options.ListenUrl());
 // OpenAPI 3.1, not the 3.2 default: Spectral, oasdiff and openapi-typescript don't read 3.2 yet.
 builder.Services.AddOpenApi(o => o.OpenApiVersion = OpenApiSpecVersion.OpenApi3_1);
 builder.Services.AddServiceHealthChecks();
+builder.Services.AddGameSockets();
 
 var app = builder.Build();
 
@@ -29,6 +31,9 @@ app.MapOpenApi();                 // /openapi/v1.json
 app.MapScalarApiReference();      // API docs at /scalar
 
 app.MapServiceHealthChecks();
+
+// The game WebSocket at /ws (see backend/game/CLAUDE.md, "Socket protocol").
+app.MapGameSocket(options);
 
 app.Run();
 

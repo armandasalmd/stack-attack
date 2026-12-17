@@ -9,12 +9,25 @@ namespace StackAttack.Game.Messages;
 
 /// <summary>Base of every message sent over the game WebSocket, in either direction.</summary>
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "type")]
+[JsonDerivedType(typeof(Identify), Identify.Type)]
 [JsonDerivedType(typeof(ServerHello), ServerHello.Type)]
 [JsonDerivedType(typeof(Ping), Ping.Type)]
 [TranspilationSource]
 public abstract record GameMessage;
 
-/// <summary>Server to client: the first message on a new connection.</summary>
+/// <summary>
+/// Client to server: must be the first message on a new connection. The server answers with
+/// <see cref="ServerHello"/>, or closes the socket with a <see cref="GameCloseCode"/>.
+/// </summary>
+/// <param name="ProtocolVersion">The wire protocol version the client speaks; must equal the server's.</param>
+/// <param name="GuestId">The client's Guest ID: a UUID the browser generates once and keeps.</param>
+[TranspilationSource]
+public sealed record Identify(int ProtocolVersion, string GuestId) : GameMessage
+{
+    public const string Type = "identify";
+}
+
+/// <summary>Server to client: the reply to a valid <see cref="Identify"/>. The client speaks first.</summary>
 /// <param name="ProtocolVersion">Wire protocol version; bumped when a message changes incompatibly.</param>
 /// <param name="ConnectionId">Server-assigned id for this connection, for logs and support.</param>
 [TranspilationSource]
@@ -23,8 +36,11 @@ public sealed record ServerHello(int ProtocolVersion, string ConnectionId) : Gam
     public const string Type = "serverHello";
 }
 
-/// <summary>Either direction: a keep-alive. The receiver may answer with its own ping.</summary>
-/// <param name="SentAt">When the sender sent it, in milliseconds since the Unix epoch.</param>
+/// <summary>
+/// Client to server, after <see cref="Identify"/>: the server answers with a <see cref="Ping"/> carrying the
+/// same <paramref name="SentAt"/>, so the client can measure the round-trip time.
+/// </summary>
+/// <param name="SentAt">When the client sent it, in milliseconds since the Unix epoch.</param>
 [TranspilationSource]
 public sealed record Ping(long SentAt) : GameMessage
 {
