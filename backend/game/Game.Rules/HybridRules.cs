@@ -15,8 +15,10 @@ namespace StackAttack.Game.Rules;
 /// </remarks>
 internal sealed class HybridRules(RuleOptions options, IReadOnlyDictionary<Rank, ICardEffect> effects) : IRules
 {
-    public const int MinPlayers = 2;
-    public const int MaxPlayers = 5;
+    private const int MinPlayers = 2;
+    private const int MaxPlayers = 5;
+
+    /// <summary>Each of the three layers dealt (blind cards, face-up cards, hand) is this many cards.</summary>
     private const int CardsPerLayer = 3;
 
     /// <summary>Where the current player must play from: hand first, then face-up cards, then blind cards.</summary>
@@ -31,7 +33,7 @@ internal sealed class HybridRules(RuleOptions options, IReadOnlyDictionary<Rank,
         /// is only played once the draw pile is empty too, so nothing is playable until the turn ends and
         /// the player draws. <see cref="AutoEndTurn"/> ends such a turn straight away.
         /// </summary>
-        Nothing,
+        NothingUntilDrawn,
     }
 
     // ---------------------------------------------------------------- deal
@@ -78,7 +80,7 @@ internal sealed class HybridRules(RuleOptions options, IReadOnlyDictionary<Rank,
 
     // ---------------------------------------------------------------- legal moves
 
-    public IReadOnlyList<Move> LegalMoves(MatchState state, int seat)
+    public IReadOnlyList<Intent> LegalMoves(MatchState state, int seat)
     {
         EnsureSameOptions(state);
         if (state.Phase == MatchPhase.Finished || !state.HasSeat(seat) || state.Player(seat).IsFinished)
@@ -87,7 +89,7 @@ internal sealed class HybridRules(RuleOptions options, IReadOnlyDictionary<Rank,
         }
 
         var player = state.Player(seat);
-        var moves = new List<Move>();
+        var moves = new List<Intent>();
 
         if (state.Phase == MatchPhase.Swapping)
         {
@@ -117,20 +119,20 @@ internal sealed class HybridRules(RuleOptions options, IReadOnlyDictionary<Rank,
         return moves;
     }
 
-    private IEnumerable<Move> LegalPlays(MatchState state, PlayerState player)
+    private IEnumerable<Intent> LegalPlays(MatchState state, PlayerState player)
     {
-        var from = From(state, player);
-        if (from == PlayFrom.Nothing)
+        var playSource = PlaySourceFor(state, player);
+        if (playSource == PlayFrom.NothingUntilDrawn)
         {
             return [];
         }
-        if (from == PlayFrom.Blind)
+        if (playSource == PlayFrom.Blind)
         {
             // Any blind card may be flipped; whether it is played or picked up is decided when it is turned.
             return Enumerable.Range(0, player.Blind.Count).Select(i => new FlipBlindCard(player.Seat, i));
         }
 
-        var source = from == PlayFrom.Hand ? CardSource.Hand : CardSource.FaceUp;
+        var source = playSource == PlayFrom.Hand ? CardSource.Hand : CardSource.FaceUp;
 
         // Every non-empty subset of each rank's cards is a candidate (at most 2^4 - 1 = 15 per rank).
         // Keep the ones the shared validation accepts.
@@ -151,35 +153,35 @@ internal sealed class HybridRules(RuleOptions options, IReadOnlyDictionary<Rank,
 
     // ---------------------------------------------------------------- apply
 
-    public ApplyResult Apply(MatchState state, Move move)
+    public ApplyResult Apply(MatchState state, Intent intent)
     {
         EnsureSameOptions(state);
         if (state.Phase == MatchPhase.Finished)
         {
             return new ApplyResult.Rejected(MatchOver);
         }
-        if (!state.HasSeat(move.Seat))
+        if (!state.HasSeat(intent.Seat))
         {
             return new ApplyResult.Rejected(UnknownSeat);
         }
-        if (state.Player(move.Seat).IsFinished)
+        if (state.Player(intent.Seat).IsFinished)
         {
             return new ApplyResult.Rejected(AlreadyFinished);
         }
 
-        return move switch
+        return intent switch
         {
-            Forfeit => ApplyForfeit(state, move.Seat),
+            Forfeit => ApplyForfeit(state, intent.Seat),
             SwapCards swap when state.Phase == MatchPhase.Swapping => ApplySwap(state, swap),
             ConfirmSwap confirm when state.Phase == MatchPhase.Swapping => ApplyConfirm(state, confirm.Seat),
             SwapCards or ConfirmSwap => new ApplyResult.Rejected(WrongPhase),
             _ when state.Phase != MatchPhase.Playing => new ApplyResult.Rejected(WrongPhase),
-            _ when state.CurrentSeat != move.Seat => new ApplyResult.Rejected(NotYourTurn),
+            _ when state.CurrentSeat != intent.Seat => new ApplyResult.Rejected(NotYourTurn),
             PlayCards play => ApplyPlay(state, play),
             FlipBlindCard flip => ApplyFlip(state, flip),
-            EndTurn => ApplyEndTurn(state, move.Seat),
-            PickUp => ApplyPickUp(state, move.Seat),
-            _ => throw new ArgumentException($"Unknown move type {move.GetType().Name}.", nameof(move)),
+            EndTurn => ApplyEndTurn(state, intent.Seat),
+            PickUp => ApplyPickUp(state, intent.Seat),
+            _ => throw new ArgumentException($"Unknown intent type {intent.GetType().Name}.", nameof(intent)),
         };
     }
 
@@ -260,9 +262,9 @@ internal sealed class HybridRules(RuleOptions options, IReadOnlyDictionary<Rank,
     private ApplyResult ApplyFlip(MatchState state, FlipBlindCard flip)
     {
         var player = state.Player(flip.Seat);
-        switch (From(state, player))
+        switch (PlaySourceFor(state, player))
         {
-            case PlayFrom.Hand or PlayFrom.Nothing:
+            case PlayFrom.Hand or PlayFrom.NothingUntilDrawn:
                 return new ApplyResult.Rejected(MustPlayFromHand);
             case PlayFrom.FaceUp:
                 return new ApplyResult.Rejected(MustPlayFaceUpFirst);
@@ -294,7 +296,7 @@ internal sealed class HybridRules(RuleOptions options, IReadOnlyDictionary<Rank,
     private static ApplyResult.Accepted EndTurnNow(MatchState state, int seat)
     {
         var events = new List<MatchEvent>();
-        return new ApplyResult.Accepted(Turn.End(state, seat, events), events);
+        return new ApplyResult.Accepted(EndOfTurn.Run(state, seat, events), events);
     }
 
     private static ApplyResult ApplyPickUp(MatchState state, int seat)
@@ -331,12 +333,12 @@ internal sealed class HybridRules(RuleOptions options, IReadOnlyDictionary<Rank,
         }
 
         var player = state.Player(play.Seat);
-        var from = From(state, player);
-        if (from is PlayFrom.Hand or PlayFrom.Nothing && play.Source != CardSource.Hand)
+        var playSource = PlaySourceFor(state, player);
+        if (playSource is PlayFrom.Hand or PlayFrom.NothingUntilDrawn && play.Source != CardSource.Hand)
         {
             return MustPlayFromHand;
         }
-        if (from == PlayFrom.Blind)
+        if (playSource == PlayFrom.Blind)
         {
             return MustFlipBlindCard;
         }
@@ -390,7 +392,7 @@ internal sealed class HybridRules(RuleOptions options, IReadOnlyDictionary<Rank,
         var player = state.Player(seat);
         events.Add(new StackPickedUp(seat, state.Stack.Count));
         state = state.WithPlayer(player with { Hand = player.Hand.AddRange(state.Stack) }) with { Stack = [] };
-        return Turn.End(state, seat, events);
+        return EndOfTurn.Run(state, seat, events);
     }
 
     /// <summary>
@@ -419,7 +421,7 @@ internal sealed class HybridRules(RuleOptions options, IReadOnlyDictionary<Rank,
             events.Add(new MatchEnded(loser));
             return EndMatch(state, loser);
         }
-        return Turn.PassToNext(state, seat);
+        return EndOfTurn.PassToNext(state, seat);
     }
 
     /// <summary>The loser takes the last place; players who were still holding cards get no place.</summary>
@@ -432,9 +434,9 @@ internal sealed class HybridRules(RuleOptions options, IReadOnlyDictionary<Rank,
             Loser = loser,
         };
 
-    private static PlayFrom From(MatchState state, PlayerState player) =>
+    private static PlayFrom PlaySourceFor(MatchState state, PlayerState player) =>
         !player.Hand.IsEmpty ? PlayFrom.Hand
-        : !state.DrawPile.IsEmpty ? PlayFrom.Nothing
+        : !state.DrawPile.IsEmpty ? PlayFrom.NothingUntilDrawn
         : !player.FaceUp.IsEmpty ? PlayFrom.FaceUp
         : PlayFrom.Blind;
 

@@ -9,14 +9,11 @@ internal sealed class FourOfAKindBurn(IRules inner) : RulesDecorator(inner)
 {
     private const int Four = 4;
 
-    public override ApplyResult Apply(MatchState state, Move move)
+    public override ApplyResult Apply(MatchState state, Intent intent)
     {
-        var result = base.Apply(state, move);
+        var result = base.Apply(state, intent);
 
-        // Only an accepted move that put cards on the stack (a play, or a blind card that was played).
-        if (result is not ApplyResult.Accepted accepted
-            || accepted.State.Phase == MatchPhase.Finished
-            || !accepted.Events.OfType<CardsPlayed>().Any())
+        if (!IsAcceptedPlay(result, out var accepted))
         {
             return result;
         }
@@ -31,15 +28,15 @@ internal sealed class FourOfAKindBurn(IRules inner) : RulesDecorator(inner)
 
         // The player who completed the four must play again. A player who just went out has nothing
         // left to play, and the base rules have already passed the turn to the next player.
-        if (!after.Player(move.Seat).IsFinished)
+        if (!after.Player(intent.Seat).IsFinished)
         {
-            after = after.WithExtraPlay(move.Seat, ExtraPlay.Required);
+            after = after.WithExtraPlay(intent.Seat, ExtraPlay.Required);
         }
 
         return accepted with
         {
             State = after,
-            Events = [.. accepted.Events, new StackBurned(move.Seat, stack.Count)],
+            Events = [.. accepted.Events, new StackBurned(intent.Seat, stack.Count)],
         };
     }
 }

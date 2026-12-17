@@ -26,26 +26,26 @@ public static class Given
 
 public static class RulesAssert
 {
-    public static ApplyResult.Accepted Accepts(this IRules rules, MatchState state, Move move)
+    public static ApplyResult.Accepted Accepts(this IRules rules, MatchState state, Intent intent)
     {
-        var result = rules.Apply(state, move);
+        var result = rules.Apply(state, intent);
         return result as ApplyResult.Accepted
-            ?? throw new Xunit.Sdk.XunitException($"Expected {move} to be accepted, but it was {result}.");
+            ?? throw new Xunit.Sdk.XunitException($"Expected {intent} to be accepted, but it was {result}.");
     }
 
-    public static RejectionReason Rejects(this IRules rules, MatchState state, Move move)
+    public static RejectionReason Rejects(this IRules rules, MatchState state, Intent intent)
     {
-        var result = rules.Apply(state, move);
+        var result = rules.Apply(state, intent);
         return result is ApplyResult.Rejected rejected
             ? rejected.Reason
-            : throw new Xunit.Sdk.XunitException($"Expected {move} to be rejected, but it was accepted.");
+            : throw new Xunit.Sdk.XunitException($"Expected {intent} to be rejected, but it was accepted.");
     }
 
-    /// <summary>Applies moves in order, failing on the first rejection; returns the final state.</summary>
-    public static MatchState Play(this IRules rules, MatchState state, params Move[] moves) =>
-        moves.Aggregate(state, (s, m) => rules.Accepts(s, m).State);
+    /// <summary>Applies intents in order, failing on the first rejection; returns the final state.</summary>
+    public static MatchState Play(this IRules rules, MatchState state, params Intent[] intents) =>
+        intents.Aggregate(state, (s, i) => rules.Accepts(s, i).State);
 
     /// <summary>The legal moves without Forfeit, which is always legal and only adds noise.</summary>
-    public static IReadOnlyList<Move> TurnMoves(this IRules rules, MatchState state, int seat) =>
+    public static IReadOnlyList<Intent> TurnMoves(this IRules rules, MatchState state, int seat) =>
         [.. rules.LegalMoves(state, seat).Where(m => m is not Forfeit)];
 }

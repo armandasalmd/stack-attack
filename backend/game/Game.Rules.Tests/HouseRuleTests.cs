@@ -33,8 +33,13 @@ public class HouseRuleTests
     }
 
     [Fact]
-    public void The_simulations_cover_48_distinct_combinations_of_house_rules() =>
-        Assert.Equal(48, RandomMatch.Combinations.Distinct().Count());
+    public void The_simulations_cover_every_distinct_combination_of_house_rules()
+    {
+        // Choices of each option multiplied together: FiveRule × TenRule × three on/off rules (48 today).
+        var expected = Enum.GetValues<FiveRule>().Length * Enum.GetValues<TenRule>().Length * 2 * 2 * 2;
+
+        Assert.Equal(expected, RandomMatch.Combinations.Distinct().Count());
+    }
 
     [Fact]
     public void An_engine_refuses_a_match_dealt_with_other_options()
@@ -159,6 +164,8 @@ public class HouseRuleTests
     [Fact]
     public void With_pairs_off_a_pair_is_blocked_even_after_a_wild_5()
     {
+        // Not a contradiction of legacy bug 2.9 (c) ("a pair is allowed after a 5"): that holds under the
+        // default rules (PlayingTests). Allow pairs: Off deliberately blocks it (docs/house-rules.md).
         var options = RuleOptions.Default with { AllowPairs = false };
         var rules = RulesFactory.Create(options);
 

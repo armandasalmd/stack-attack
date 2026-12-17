@@ -1,18 +1,19 @@
 namespace StackAttack.Game.Rules;
 
 /// <summary>
-/// Ending a turn, shared by the base rules (picking up, ending an extra play) and <see cref="AutoEndTurn"/>
-/// (after a play), so the end of a turn means the same thing everywhere.
+/// Ending a <b>Turn</b>, shared by the base rules (picking up, ending an extra play) and
+/// <see cref="AutoEndTurn"/> (after a play), so the end of a turn means the same thing everywhere.
 /// </summary>
-internal static class Turn
+internal static class EndOfTurn
 {
-    private const int HandSize = 3;
+    /// <summary>The hand is refilled to this many cards at the end of a turn.</summary>
+    private const int RefillHandTo = 3;
 
     /// <summary>
     /// The player draws back up to 3 cards while the draw pile lasts, then the turn passes. Drawing only
     /// happens here, at the end of the turn, so a newly drawn card can never be played in the same turn.
     /// </summary>
-    public static MatchState End(MatchState state, int seat, List<MatchEvent> events) =>
+    public static MatchState Run(MatchState state, int seat, List<MatchEvent> events) =>
         PassToNext(Draw(state, seat, events), seat);
 
     /// <summary>The turn goes to the next seat, in seat order and wrapping round, that has not finished.</summary>
@@ -31,7 +32,7 @@ internal static class Turn
     private static MatchState Draw(MatchState state, int seat, List<MatchEvent> events)
     {
         var player = state.Player(seat);
-        var count = Math.Min(HandSize - player.Hand.Count, state.DrawPile.Count);
+        var count = Math.Min(RefillHandTo - player.Hand.Count, state.DrawPile.Count);
         if (count <= 0)
         {
             return state;

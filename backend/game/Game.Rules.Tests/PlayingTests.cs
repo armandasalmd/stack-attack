@@ -94,7 +94,7 @@ public class PlayingTests
         var moves = Rules.TurnMoves(Table(hand: "4C 8S 8D", stack: "7H"), 1);
 
         Assert.Equal(
-            new HashSet<Move> { Hand("8S"), Hand("8D"), Hand("8S 8D"), new PickUp(1) },
+            new HashSet<Intent> { Hand("8S"), Hand("8D"), Hand("8S 8D"), new PickUp(1) },
             moves.ToHashSet());
     }
 

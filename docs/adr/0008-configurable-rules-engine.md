@@ -28,7 +28,7 @@ We will build the engine from three GoF patterns, each with one job.
 - `LegalMoves(state, seat)`: the intents that seat may send. It takes a seat, not just "the current player", because the swap phase is simultaneous and any player may forfeit at any time.
 - `Apply(state, intent)`: either the new state plus events, or a typed rejection.
 
-It also deals: `NewMatch(playerCount, random)` shuffles with the injected `Random` and returns a match in the swap phase. Inside `Game.Rules` an intent is a `Move` record that names the seat that sent it; `Game.Api` maps `Game.Messages` records to moves.
+It also deals: `NewMatch(playerCount, random)` shuffles with the injected `Random` and returns a match in the swap phase. A player count outside 2–5 throws `ArgumentOutOfRangeException` (there is no `ApplyResult` to reject with), so `Game.Api` must check the count before calling it, for example when a room is created. Inside `Game.Rules` an intent is an `Intent` record that names the seat that sent it; `Game.Api` maps `Game.Messages` records to intents.
 
 `HybridRules` implements the base rules from ADR 0007: dealing, the swap phase, ordering, playing sets, picking up, drawing, the reserve and the end of the match.
 

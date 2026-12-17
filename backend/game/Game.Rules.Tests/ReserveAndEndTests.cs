@@ -17,7 +17,7 @@ public class ReserveAndEndTests
         var moves = Rules.TurnMoves(state, 1);
         var after = Rules.Accepts(state, FaceUp(1, "8C 8H"));
 
-        Assert.Equal(new HashSet<Move> { FaceUp(1, "8C"), FaceUp(1, "8H"), FaceUp(1, "8C 8H"), FaceUp(1, "JD") }, moves.ToHashSet());
+        Assert.Equal(new HashSet<Intent> { FaceUp(1, "8C"), FaceUp(1, "8H"), FaceUp(1, "8C 8H"), FaceUp(1, "JD") }, moves.ToHashSet());
         Assert.Equal(Many("JD"), after.State.Player(1).FaceUp);
         Assert.Empty(after.State.Player(1).Hand);
     }

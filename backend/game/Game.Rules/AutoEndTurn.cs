@@ -16,29 +16,26 @@ namespace StackAttack.Game.Rules;
 /// </remarks>
 internal sealed class AutoEndTurn(IRules inner) : RulesDecorator(inner)
 {
-    public override ApplyResult Apply(MatchState state, Move move)
+    public override ApplyResult Apply(MatchState state, Intent intent)
     {
-        var result = base.Apply(state, move);
+        var result = base.Apply(state, intent);
 
         // Only a play (or a played blind card) leaves the turn open; anything else already ended it.
-        if (result is not ApplyResult.Accepted accepted
-            || accepted.State.Phase != MatchPhase.Playing
-            || accepted.State.CurrentSeat != move.Seat
-            || !accepted.Events.OfType<CardsPlayed>().Any())
+        if (!IsAcceptedPlay(result, out var accepted) || accepted.State.CurrentSeat != intent.Seat)
         {
             return result;
         }
 
         var after = accepted.State;
-        if (after.ExtraPlay != ExtraPlay.None && CanStillPlay(after, move.Seat))
+        if (after.ExtraPlay != ExtraPlay.None && CanStillPlay(after, intent.Seat))
         {
             return result;
         }
 
         var events = accepted.Events.ToList();
-        return accepted with { State = Turn.End(after, move.Seat, events), Events = events };
+        return accepted with { State = EndOfTurn.Run(after, intent.Seat, events), Events = events };
     }
 
     private bool CanStillPlay(MatchState state, int seat) =>
-        base.LegalMoves(state, seat).Any(move => move is PlayCards or FlipBlindCard);
+        base.LegalMoves(state, seat).Any(intent => intent is PlayCards or FlipBlindCard);
 }

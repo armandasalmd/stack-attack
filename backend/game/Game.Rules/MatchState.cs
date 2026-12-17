@@ -53,7 +53,7 @@ public sealed record PlayerState(
 }
 
 /// <summary>
-/// The authoritative state of one match. Immutable: every move produces a new state (with
+/// The authoritative state of one match. Immutable: every intent produces a new state (with
 /// <c>with</c> expressions), so the match actor can keep or throw away a state safely.
 /// </summary>
 /// <param name="Players">Seats in order; <c>Players[i].Seat == i + 1</c>.</param>
@@ -82,6 +82,6 @@ public sealed record MatchState(
     /// <summary>The stack leaves the match. Decorators and the base rules share this one definition.</summary>
     internal MatchState WithStackBurned() => this with { BurnedCount = BurnedCount + Stack.Count, Stack = [] };
 
-    /// <summary>The given seat (the one that just played) is to move again.</summary>
+    /// <summary>The given seat (the one that just played) is to play again.</summary>
     internal MatchState WithExtraPlay(int seat, ExtraPlay extraPlay) => this with { CurrentSeat = seat, ExtraPlay = extraPlay };
 }

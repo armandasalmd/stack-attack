@@ -9,13 +9,12 @@ internal sealed class ThreeOfAKindExtraPlay(IRules inner) : RulesDecorator(inner
 {
     private const int Three = 3;
 
-    public override ApplyResult Apply(MatchState state, Move move)
+    public override ApplyResult Apply(MatchState state, Intent intent)
     {
-        var result = base.Apply(state, move);
+        var result = base.Apply(state, intent);
 
-        if (result is not ApplyResult.Accepted accepted
-            || accepted.State.Phase == MatchPhase.Finished
-            || accepted.Events.OfType<CardsPlayed>().LastOrDefault() is not { Cards.Count: >= Three })
+        if (!IsAcceptedPlay(result, out var accepted)
+            || accepted.Events.OfType<CardsPlayed>().Last() is not { Cards.Count: >= Three })
         {
             return result;
         }
@@ -24,11 +23,11 @@ internal sealed class ThreeOfAKindExtraPlay(IRules inner) : RulesDecorator(inner
 
         // Leave it alone if the player has just gone out (the turn has passed), or already plays again
         // (a 5, or a burn, which makes the extra play required: that's why four of a kind is checked first).
-        if (after.CurrentSeat != move.Seat || after.ExtraPlay != ExtraPlay.None)
+        if (after.CurrentSeat != intent.Seat || after.ExtraPlay != ExtraPlay.None)
         {
             return result;
         }
 
-        return accepted with { State = after.WithExtraPlay(move.Seat, ExtraPlay.Optional) };
+        return accepted with { State = after.WithExtraPlay(intent.Seat, ExtraPlay.Optional) };
     }
 }

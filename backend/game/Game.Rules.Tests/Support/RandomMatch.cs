@@ -56,7 +56,7 @@ public static class RandomMatch
         return state;
     }
 
-    private static Move Sensible(Random random, List<Move> legal)
+    private static Intent Sensible(Random random, List<Intent> legal)
     {
         var plays = legal.OfType<PlayCards>().ToList();
         if (plays.Count == 0)

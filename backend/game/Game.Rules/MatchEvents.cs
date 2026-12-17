@@ -1,7 +1,7 @@
 namespace StackAttack.Game.Rules;
 
 /// <summary>
-/// What happened as a result of a move, in order. The game service turns these into messages for
+/// What happened as a result of an intent, in order. The game service turns these into messages for
 /// clients (and must hide private details, e.g. which cards were drawn, using the player view).
 /// </summary>
 public abstract record MatchEvent;

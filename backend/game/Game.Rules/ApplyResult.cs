@@ -1,6 +1,6 @@
 namespace StackAttack.Game.Rules;
 
-/// <summary>Why the engine refused a move. A closed set, so the UI can map each reason to its own copy.</summary>
+/// <summary>Why the engine refused an intent. A closed set, so the UI can map each reason to its own copy.</summary>
 public enum RejectionReason
 {
     MatchOver,

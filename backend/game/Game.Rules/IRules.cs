@@ -13,10 +13,10 @@ public interface IRules
     /// <summary>
     /// The moves <paramref name="seat"/> may send right now. Takes a seat rather than assuming the current
     /// player because the swap phase is simultaneous and anyone may forfeit at any time.
-    /// Every move listed here is accepted by <see cref="Apply"/>.
+    /// Every intent listed here is accepted by <see cref="Apply"/>.
     /// </summary>
-    IReadOnlyList<Move> LegalMoves(MatchState state, int seat);
+    IReadOnlyList<Intent> LegalMoves(MatchState state, int seat);
 
-    /// <summary>Applies a move: the new state and what happened, or a typed rejection.</summary>
-    ApplyResult Apply(MatchState state, Move move);
+    /// <summary>Applies an intent: the new state and what happened, or a typed rejection.</summary>
+    ApplyResult Apply(MatchState state, Intent intent);
 }
