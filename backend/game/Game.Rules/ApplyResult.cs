@@ -21,6 +21,7 @@ public enum RejectionReason
     TooLow,
     PairsOnlyOnEmptyStack,
     CannotPassOnEmptyStack,
+    CannotPickUpDuringExtraPlay,
     NoExtraPlayToEnd,
 }
 

@@ -109,7 +109,8 @@ internal sealed class HybridRules(RuleOptions options, IReadOnlyDictionary<Rank,
             {
                 moves.Add(new EndTurn(seat));
             }
-            if (!state.Stack.IsEmpty)
+            // Pick up only at the start of a turn: during an extra play the stack holds the cards just played.
+            if (!state.Stack.IsEmpty && state.ExtraPlay == ExtraPlay.None)
             {
                 moves.Add(new PickUp(seat));
             }
@@ -304,6 +305,10 @@ internal sealed class HybridRules(RuleOptions options, IReadOnlyDictionary<Rank,
         if (state.Stack.IsEmpty)
         {
             return new ApplyResult.Rejected(CannotPassOnEmptyStack);
+        }
+        if (state.ExtraPlay != ExtraPlay.None)
+        {
+            return new ApplyResult.Rejected(CannotPickUpDuringExtraPlay);
         }
 
         var events = new List<MatchEvent>();

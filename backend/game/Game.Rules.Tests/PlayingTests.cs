@@ -234,6 +234,17 @@ public class PlayingTests
     }
 
     [Fact]
+    public void Picking_up_is_not_allowed_during_an_extra_play()
+    {
+        // After a 5 the player may play again or end the turn, but not pick up the cards they just played.
+        var afterFive = Rules.Play(Table(hand: "5C 3H 9D", stack: "KH"), Hand("5C"));
+
+        Assert.Equal(RejectionReason.CannotPickUpDuringExtraPlay, Rules.Rejects(afterFive, new PickUp(1)));
+        Assert.DoesNotContain(new PickUp(1), Rules.TurnMoves(afterFive, 1));
+        Assert.Contains(new EndTurn(1), Rules.TurnMoves(afterFive, 1));
+    }
+
+    [Fact]
     public void With_no_legal_play_pick_up_is_the_only_move() =>
         Assert.Equal([new PickUp(1)], Rules.TurnMoves(Table(hand: "3C 4D", stack: "QH"), 1));
 
