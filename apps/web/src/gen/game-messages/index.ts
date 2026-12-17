@@ -6,6 +6,14 @@
 export type GameMessage = {
 }
 
+/** Transpiled from StackAttack.Game.Messages.Identify */
+export type Identify = {
+    /** Transpiled from int */
+    protocolVersion: number;
+    /** Transpiled from string */
+    guestId: string;
+} & GameMessage;
+
 /** Transpiled from StackAttack.Game.Messages.ServerHello */
 export type ServerHello = {
     /** Transpiled from int */

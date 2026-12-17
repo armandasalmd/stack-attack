@@ -20,6 +20,7 @@ public class GameOptionsTests
 
         Assert.Equal(":8080", options.Addr);
         Assert.Equal("*", options.AllowedOrigin);
+        Assert.Equal(TimeSpan.FromSeconds(10), options.IdentifyTimeout);
     }
 
     [Fact]
@@ -57,6 +58,24 @@ public class GameOptionsTests
         var error = Assert.Throws<OptionsValidationException>(() => Load(("GAME_ADDR", addr)));
 
         Assert.Contains("GAME_ADDR", error.Message);
+    }
+
+    [Fact]
+    public void Identify_timeout_comes_from_its_variable()
+    {
+        var options = Load(("GAME_IDENTIFY_TIMEOUT", "00:00:03"));
+
+        Assert.Equal(TimeSpan.FromSeconds(3), options.IdentifyTimeout);
+    }
+
+    [Theory]
+    [InlineData("00:00:00")]
+    [InlineData("01:00:00")]
+    public void Identify_timeout_out_of_range_fails_validation(string timeout)
+    {
+        var error = Assert.Throws<OptionsValidationException>(() => Load(("GAME_IDENTIFY_TIMEOUT", timeout)));
+
+        Assert.Contains("GAME_IDENTIFY_TIMEOUT", error.Message);
     }
 
     [Theory]

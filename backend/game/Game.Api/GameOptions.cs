@@ -12,6 +12,7 @@ public sealed class GameOptions : ServiceOptions
 {
     public const string DefaultAddr = ":8080";
     public const string DefaultAllowedOrigin = "*";
+    public static readonly TimeSpan DefaultIdentifyTimeout = TimeSpan.FromSeconds(10);
 
     public override string EnvironmentPrefix => "GAME_";
 
@@ -24,6 +25,14 @@ public sealed class GameOptions : ServiceOptions
     [ConfigurationKeyName("ALLOWED_ORIGIN")]
     [Required]
     public string AllowedOrigin { get; set; } = DefaultAllowedOrigin;
+
+    /// <summary>
+    /// How long a new WebSocket has to send its <c>identify</c> message before it is closed with 1008, as
+    /// <c>hh:mm:ss</c> (<c>GAME_IDENTIFY_TIMEOUT</c>).
+    /// </summary>
+    [ConfigurationKeyName("IDENTIFY_TIMEOUT")]
+    [Range(typeof(TimeSpan), "00:00:00.010", "00:05:00", ErrorMessage = "Use hh:mm:ss between 00:00:00.010 and 00:05:00.")]
+    public TimeSpan IdentifyTimeout { get; set; } = DefaultIdentifyTimeout;
 
     /// <summary>Turns <see cref="Addr"/> into a Kestrel URL: <c>:8080</c> becomes <c>http://+:8080</c>.</summary>
     public string ListenUrl() => Addr.StartsWith(':') ? $"http://+{Addr}" : $"http://{Addr}";

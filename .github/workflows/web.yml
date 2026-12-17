@@ -5,11 +5,15 @@ on:
   pull_request:
     paths:
       - 'apps/web/**'
+      # protocol.test.ts checks CLOSE_CODES against this C# enum.
+      - 'backend/game/Game.Messages/GameCloseCode.cs'
       - '.github/workflows/web.yml'
   push:
     branches: [main]
     paths:
       - 'apps/web/**'
+      # protocol.test.ts checks CLOSE_CODES against this C# enum.
+      - 'backend/game/Game.Messages/GameCloseCode.cs'
       - '.github/workflows/web.yml'
 
 jobs:

@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
+// The C# close codes as text: Tapper can't emit them (see GameCloseCode.cs), so protocol.ts copies them.
+import closeCodesSource from '../../../../backend/game/Game.Messages/GameCloseCode.cs?raw'
 // The Tapper output as text (Vite's ?raw import): its types don't exist at runtime.
 import generated from '../gen/game-messages/index.ts?raw'
-import { MESSAGE_TYPES, parseGameMessage } from './protocol'
+import { CLOSE_CODES, MESSAGE_TYPES, parseGameMessage } from './protocol'
 
 /** Names of the generated types that extend GameMessage, e.g. "ServerHello". */
 function generatedMessageNames(): string[] {
@@ -9,6 +11,16 @@ function generatedMessageNames(): string[] {
 }
 
 const camelCase = (name: string) => name[0].toLowerCase() + name.slice(1)
+
+/** `Name = 1234,` lines of the C# GameCloseCode enum, as { name: code } with camelCase names. */
+function csharpCloseCodes(): Record<string, number> {
+  return Object.fromEntries(
+    [...closeCodesSource.matchAll(/^\s*(\w+) = (\d+),/gm)].map((m) => [
+      camelCase(m[1]),
+      Number(m[2]),
+    ]),
+  )
+}
 
 describe('game protocol', () => {
   it('maps every generated message record to its discriminator', () => {
@@ -21,6 +33,17 @@ describe('game protocol', () => {
     const msg = parseGameMessage('{"type":"ping","sentAt":42}')
     expect(msg?.type).toBe('ping')
     if (msg?.type === 'ping') expect(msg.sentAt).toBe(42)
+  })
+
+  it('parses identify', () => {
+    const msg = parseGameMessage('{"type":"identify","protocolVersion":1,"guestId":"g"}')
+    expect(msg?.type).toBe('identify')
+  })
+
+  it('lists the same close codes as the server', () => {
+    const expected = csharpCloseCodes()
+    expect(Object.keys(expected).length).toBeGreaterThan(0)
+    expect(CLOSE_CODES).toEqual(expected)
   })
 
   it('rejects unknown types and malformed frames', () => {
