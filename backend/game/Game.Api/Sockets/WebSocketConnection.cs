@@ -35,6 +35,8 @@ public sealed class WebSocketConnection : IConnection, IAsyncDisposable
 
     // Cancelled to give up on the socket: when the client doesn't answer our close frame in time, or is dropped.
     // A cancelled receive or send aborts the WebSocket.
+    // Never disposed: Close and Send run on other threads and may still use it after DisposeAsync has finished,
+    // and a disposed source throws. All that disposing would free is the timer, which DisposeAsync stops instead.
     private readonly CancellationTokenSource _abort = new();
 
     private readonly Task _writer;
@@ -103,7 +105,7 @@ public sealed class WebSocketConnection : IConnection, IAsyncDisposable
     {
         if (_abort.IsCancellationRequested)
         {
-            return; // dropped already (and _abort may be disposed): nothing left to close
+            return; // dropped already: nothing left to close
         }
 
         if (Interlocked.CompareExchange(ref _closeCode, (int)code, 0) != 0)
@@ -279,6 +281,8 @@ public sealed class WebSocketConnection : IConnection, IAsyncDisposable
 
         _outbound.Writer.TryComplete();
         await _writer;
-        _abort.Dispose();
+        // Everything has ended, so stop the close timer. A Close still running on another thread may start it once
+        // more; that is harmless, because nothing listens to _abort any longer.
+        _abort.CancelAfter(Timeout.InfiniteTimeSpan);
     }
 }
