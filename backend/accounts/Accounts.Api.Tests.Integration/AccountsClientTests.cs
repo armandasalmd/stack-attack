@@ -2,7 +2,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using StackAttack.Accounts.Client;
 
-namespace StackAttack.Accounts.Tests.Integration;
+namespace StackAttack.Accounts.Api.Tests.Integration;
 
 // Calls the in-memory accounts server through Accounts.Client, the same way another service would.
 public class AccountsClientTests(WebApplicationFactory<Program> factory) : IClassFixture<WebApplicationFactory<Program>>

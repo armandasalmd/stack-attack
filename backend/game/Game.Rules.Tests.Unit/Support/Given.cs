@@ -1,6 +1,6 @@
 using System.Collections.Immutable;
 
-namespace StackAttack.Game.Rules.Tests.Support;
+namespace StackAttack.Game.Rules.Tests.Unit.Support;
 
 /// <summary>Builds exact positions so each rule can be tested from a known table.</summary>
 public static class Given

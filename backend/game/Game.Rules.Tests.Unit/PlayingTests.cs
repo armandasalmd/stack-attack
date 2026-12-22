@@ -1,6 +1,6 @@
-using static StackAttack.Game.Rules.Tests.Support.Given;
+using static StackAttack.Game.Rules.Tests.Unit.Support.Given;
 
-namespace StackAttack.Game.Rules.Tests;
+namespace StackAttack.Game.Rules.Tests.Unit;
 
 /// <summary>Ordering, sets, power cards, picking up and ending a turn, under the default (Hybrid) rules.</summary>
 public class PlayingTests

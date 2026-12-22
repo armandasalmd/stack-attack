@@ -1,4 +1,4 @@
-namespace StackAttack.Game.Rules.Tests;
+namespace StackAttack.Game.Rules.Tests.Unit;
 
 /// <summary>
 /// Seeded random matches, for every combination of <see cref="RuleOptions"/> (ADR 0008): each must

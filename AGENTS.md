@@ -48,8 +48,8 @@ backend/               everything .NET; nothing .NET lives outside it
   StackAttack.slnx     every .NET project; each service also has its own <Name>.slnx
   Directory.Build.props  shared .NET settings (net11.0, nullable, implicit usings, warnings as errors)
   core/                StackAttack.Core: shared .NET plumbing only (options, /healthz, CORS; see backend/core/CLAUDE.md)
-  game/                .NET game service: Game.Api, Game.Messages, Game.Rules, Game.Rules.Tests, Game.Tests.Integration
-  accounts/            .NET accounts service: Accounts.Api, Accounts.Client, Accounts.Tests.Integration
+  game/                .NET game service: Game.Api, Game.Messages, Game.Rules, Game.Rules.Tests.Unit, Game.Api.Tests.Integration
+  accounts/            .NET accounts service: Accounts.Api, Accounts.Client, Accounts.Api.Tests.Integration
   progression/         .NET progression service (later)
 contracts/             generated OpenAPI documents (committed), events later
 infra/                 docker-compose.yml, deploy/
@@ -63,7 +63,7 @@ Taskfile.yml           root task runner (task gen / up / test)
 
 Folders appear as their stage needs them. Clients live under `apps/`, the .NET backend under `backend/`; the repo root keeps only what spans both (contracts, infra, docs, scripts, the Taskfile and `.github/`). Per-service `AGENTS.md`/`CLAUDE.md` files are added when each service folder is created.
 
-.NET layout (ADR 0006): each service folder under `backend/` holds `<Name>.Api` (the host), `<Name>.Client` only if another service calls it (DTO records and a typed `HttpClient`; references nothing in the repo) and `<Name>.Tests.Integration` (`WebApplicationFactory`), plus any service-specific projects. Root namespaces are `StackAttack.<Project>` (e.g. `StackAttack.Accounts.Api`); folder, csproj and assembly names keep the plain project name. `.Api` projects reference `backend/core/StackAttack.Core.csproj`; `Game.Rules` and `Game.Messages` reference nothing. The Dockerfiles build with `backend/` as context (`docker build -f backend/<name>/Dockerfile backend`).
+.NET layout (ADR 0006): each service folder under `backend/` holds `<Name>.Api` (the host), `<Name>.Client` only if another service calls it (DTO records and a typed `HttpClient`; references nothing in the repo) and `<Name>.Api.Tests.Integration` (`WebApplicationFactory`), plus any service-specific projects. Test projects are named `<project under test>.Tests.<Unit|Integration>`, e.g. `Game.Rules.Tests.Unit` (plain unit tests of the rules library) and `Game.Api.Tests.Integration` (the host booted in memory). Root namespaces are `StackAttack.<Project>` (e.g. `StackAttack.Accounts.Api`); folder, csproj and assembly names keep the plain project name. `.Api` projects reference `backend/core/StackAttack.Core.csproj`; `Game.Rules` and `Game.Messages` reference nothing. The Dockerfiles build with `backend/` as context (`docker build -f backend/<name>/Dockerfile backend`).
 
 ## Legacy reference
 

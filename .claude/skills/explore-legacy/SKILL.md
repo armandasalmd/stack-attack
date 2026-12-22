@@ -19,7 +19,7 @@ If the folder is missing (and, in a cloud session, `add_repo` fails), say so and
 1. Start from the top: `README`, `package.json` (or the API's project file), then the folder tree.
 2. Find the part the question is about (cards, turn flow, scoring, lobby, UI components) and read only that.
 3. Summarize, don't paste. For each finding give: file path, what it does, what to keep, what to drop, and how it maps to Stack Attack (`apps/web`, `backend/game`, `backend/accounts`, `contracts/`).
-4. Flag anything that is a rule: it belongs in `backend/game/Game.Rules` and needs an xUnit test in `Game.Rules.Tests`, not a copy of the old logic.
+4. Flag anything that is a rule: it belongs in `backend/game/Game.Rules` and needs an xUnit test in `Game.Rules.Tests.Unit`, not a copy of the old logic.
 
 ## Hard rules
 

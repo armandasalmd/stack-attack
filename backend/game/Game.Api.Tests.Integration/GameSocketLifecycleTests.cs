@@ -7,7 +7,7 @@ using Microsoft.Extensions.Hosting;
 using StackAttack.Game.Api.Sockets;
 using StackAttack.Game.Messages;
 
-namespace StackAttack.Game.Tests.Integration;
+namespace StackAttack.Game.Api.Tests.Integration;
 
 // Socket tests that need their own host settings or services, so each builds its own factory.
 public class GameSocketLifecycleTests : IAsyncLifetime

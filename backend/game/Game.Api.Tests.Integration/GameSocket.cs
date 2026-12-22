@@ -4,7 +4,7 @@ using System.Text.Json;
 using Microsoft.AspNetCore.Mvc.Testing;
 using StackAttack.Game.Messages;
 
-namespace StackAttack.Game.Tests.Integration;
+namespace StackAttack.Game.Api.Tests.Integration;
 
 /// <summary>A test client for <c>/ws</c>: sends and receives game messages, with a timeout on every wait.</summary>
 /// <remarks>

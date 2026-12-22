@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.Mvc.Testing;
 using StackAttack.Game.Messages;
 
-namespace StackAttack.Game.Tests.Integration;
+namespace StackAttack.Game.Api.Tests.Integration;
 
 public class GameSocketTests(WebApplicationFactory<Program> factory) : IClassFixture<WebApplicationFactory<Program>>
 {
