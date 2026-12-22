@@ -38,7 +38,7 @@ Hybrid uses a standard Palace base and adds Luggage's 5.
   - Once the hand and the draw pile are empty, the player plays their face-up cards straight from the table.
   - After those, they flip one blind card per play. If the card is legal, it is played. If not, they pick up the stack together with that card.
 - **End**: players finish in order and get places. The last player still holding cards is the loser, and the match ends.
-- **Forfeit**: a forfeit ends the match for everyone, and the forfeiting player is the loser.
+- **Forfeit**: a forfeit ends the match for everyone, and the forfeiting player is the loser. A player who has already finished keeps their place and cannot forfeit (owner decision, 2026-12-22).
 
 Other variants come later as **house rules**, which are options on the same engine, not copies of it (ADR 0008). The full list, with Hybrid as the defaults, is in `docs/house-rules.md`. It covers the 5, the 10, four of a kind, pairs, three of a kind, and the advanced card rules for 7, 8, 3 and Jokers.
 
