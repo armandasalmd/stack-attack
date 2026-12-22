@@ -18,7 +18,7 @@ The owner is rusty on .NET. Prefer simple, well-explained choices over clever on
 | Part | Tech | Role |
 | --- | --- | --- |
 | `apps/web` | React + Vite + TypeScript SPA (no Next.js) | Renders state, sends intents, shows the legal moves the server sends. |
-| `backend/game` | .NET (ASP.NET Core minimal API, long-running host; see ADR 0005) | Realtime WebSockets. Authoritative match state and **all** game rules. Each match is an actor (`Channel<T>` inbox, one `Task`); a `MatchManager` registry plus a `BackgroundService` for timeouts. Rules are a pure class library with xUnit tests. |
+| `backend/game` | .NET (ASP.NET Core minimal API, long-running host; see ADR 0005) | Realtime WebSockets. Authoritative match state and **all** game rules. Each match is an actor (`Channel<T>` inbox, one `Task`); a `MatchManager` registry, per-seat timers for dropped connections, and a `BackgroundService` for turn timeouts and abandoned matches (Stage 2). Rules are a pure class library with xUnit tests. |
 | Rooms and lobbies | .NET (inside `backend/game`) | Rooms and lobbies live in the game service, not a separate one (a lobby turns into a match on the same socket). Emoji and waves are plain realtime messages. |
 | Identity | Firebase Authentication (external) | Issues and manages tokens: email/password, Google, anonymous guests. We run no identity service. Stage 3. |
 | `backend/accounts` | .NET (ASP.NET Core minimal APIs, EF Core) | Profiles (username, display name, avatar, settings) keyed by the Firebase uid, plus friends and invites. Stage 3. |

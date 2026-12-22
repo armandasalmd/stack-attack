@@ -81,7 +81,7 @@ Vitest and Testing Library stay. `mock-socket` (dev dependency) stands in for th
 ### Dependencies
 
 - **Versions**: `^` ranges, like the rest of `package.json`. The lockfile makes installs reproducible.
-- **Updates**: Dependabot (`.github/dependabot.yml`) runs weekly for npm (`apps/web`), NuGet (`backend/`) and GitHub Actions. Minor and patch bumps are grouped into one PR per ecosystem; majors get their own PR.
+- **Updates**: Dependabot (`.github/dependabot.yml`) runs weekly for npm (`apps/web`), NuGet (`backend/`) and GitHub Actions. All bumps, majors included, are grouped into one PR per ecosystem. Majors first got their own PRs; that was changed on 2026-12-22 because it opened too many to manage.
 
 ### Not now
 
@@ -103,4 +103,4 @@ Vitest and Testing Library stay. `mock-socket` (dev dependency) stands in for th
 - Moving between `/play` and `/r/:code` keeps the connection, because the layout stays mounted.
 - We own the reconnect logic, so its timings and close codes need thorough tests (#32).
 - Every visible string goes through `en.json`, which is a small cost per component.
-- Dependabot adds a few PRs a week to review. Majors stay separate, so a breaking bump never blocks the small ones.
+- Dependabot adds at most three PRs a week to review. A breaking major blocks its whole group until it is fixed or ignored.

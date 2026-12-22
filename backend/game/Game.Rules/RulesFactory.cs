@@ -9,6 +9,12 @@ namespace StackAttack.Game.Rules;
 /// </summary>
 public static class RulesFactory
 {
+    /// <summary>The fewest players a match can be dealt for.</summary>
+    public const int MinPlayers = 2;
+
+    /// <summary>The most players a match can be dealt for.</summary>
+    public const int MaxPlayers = 5;
+
     /// <summary>
     /// Builds the engine. With every house rule on, a call to <c>Apply</c> runs like this:
     /// <code>

@@ -8,17 +8,18 @@ Root rules live in `../../AGENTS.md`; the architecture is in ADR 0005. This file
 - `Game.Rules` and `Game.Messages` have **no project references**, not even `StackAttack.Core`, and only `Game.*` projects reference `Game.Rules`.
 - There is no `Game.Client`: nothing calls game over HTTP. Add one only when another service does.
 - Config comes from `GAME_*` environment variables: `GameOptions` derives from Core's `ServiceOptions` and is loaded with `AddServiceOptions<GameOptions>()`, which validates its DataAnnotations at startup. See `/.env.example`.
-- Concurrency: each match is an actor. A `Channel<T>` inbox of intents is read by a single `Task`, so match state needs no locks. Connections are thin: parse a message, post an intent, write outbound messages from a per-connection `Channel<T>`. A `MatchManager` singleton is the registry and a `BackgroundService` handles timeouts and cleanup. Explain non-obvious channel/task code in comments, the owner is rusty on .NET.
+- Concurrency: each room, with its match, is an actor, so its state needs no locks (ADR 0005 §2 and §9). Connections are thin: parse a message, post an intent. Explain non-obvious channel/task code in comments, the owner is rusty on .NET.
 - Pass `CancellationToken`s through; no `async void`, no `.Result`/`.Wait()`.
-- Match state sits behind a small store interface (in-memory first, Redis in Stage 2).
 - Realtime messages are C# records in `Game.Messages` (records and enums only, `System.Text.Json` attributes, no logic). Each derives from `GameMessage` and is registered with `[JsonDerivedType(typeof(X), "x")]`, the discriminator being the record name in camelCase (enforced by `GameMessageTests`), and carries Tapper's `[TranspilationSource]`. `task gen` writes TS types into `apps/web/src/gen/game-messages/`; never hand-write TS duplicates. Tapper emits no `type` union, so a new message also needs one line in `apps/web/src/socket/protocol.ts` (ADR 0005, section 7).
-- Socket protocol (`Game.Api/Sockets/`), at `/ws` (excluded from OpenAPI; a plain HTTP request gets 400):
-  - **Identify first.** The client's first message must be a valid `Identify` (protocol version + Guest ID) within `GAME_IDENTIFY_TIMEOUT`; the server answers `ServerHello`. `IPlayerIdentifier` turns it into a `PlayerIdentity` (Stage 1: any UUID Guest ID; Stage 3: Firebase token). After that the connection's player is fixed: handlers read `connection.Player` and never trust an id in a payload.
-  - **Close codes** are `GameCloseCode` in `Game.Messages`: 1000 normal, 1001 server shutting down, 1008 bad, late or missing `Identify`, unparseable frame or unknown `type`, 1009 message over 16 KB, 1011 handler failed, 4000 wrong protocol version, 4001 replaced by a newer connection. Tapper can't emit the enum (`erasableSyntaxOnly`, ADR 0005 §7), so `apps/web/src/socket/protocol.ts` copies it as `CLOSE_CODES` and `protocol.test.ts` checks both match.
-  - **One connection per player.** `ConnectionRegistry` holds each player's live `IConnection`; a new `Identify` for the same player closes the older one with 4001.
-  - **`IConnection`** hides the WebSocket. `Send` only queues into a bounded per-connection `Channel<GameMessage>` that one writer task drains, so it is safe from any thread; a client that stops reading is dropped. `Close(code)` sends what is queued, then the close frame.
-  - **Dispatch seam.** After `Identify`, every message goes to `GameMessageDispatcher`: add a `case` per message there; anything without one closes with 1008. Implement `IDisconnectedHandler` (registered in DI) to react when a player goes offline, e.g. to leave their room; it does not run for a connection replaced with 4001, since that player is still online.
-  - The origin check (`GAME_ALLOWED_ORIGIN`, 403) and protocol-level keep-alive pings are in `MapGameSocket`. Socket tests use `factory.Server.CreateWebSocketClient()` through `Game.Api.Tests.Integration/GameSocket.cs`.
+- Sockets (`Game.Api/Sockets/`). Read `docs/game-socket-protocol.md` before changing the handshake, close codes or connection lifecycle.
+  - Take the player from `connection.Player`; never trust an id in a payload.
+  - A new message gets a `case` in `GameMessageDispatcher`; without one it closes the connection with 1008.
+  - A new `GameCloseCode` must be copied to `CLOSE_CODES` in `apps/web/src/socket/protocol.ts`.
+- Rooms and matches (`Game.Api/Matches/`; decisions in ADR 0005 §9):
+  - Go through `IMatchManager`. Expected refusals are typed results, not exceptions.
+  - Change room state only on the actor: a public method in `Room` that calls `AskAsync`, plus a private one that changes `_state`. Never await a room's own public method from inside it: that deadlocks.
+  - Take an intent's seat from `Snapshot.SeatOf(connection.Player)`, never from the client.
+  - Time comes from `TimeProvider`; tests use `FakeTimeProvider`.
 - HTTP: OpenAPI at `/openapi/v1.json`, Scalar at `/scalar`, written to `contracts/openapi/game.json` by `task gen` (no endpoints yet; `/healthz` and `/ws` are excluded).
 - Tests: xUnit; `[Theory]` for table-style cases; `WebApplicationFactory` for host tests. Rules code gets thorough unit tests (Stage 1).
 - Commands, from this folder (they use `Game.slnx`): `dotnet build`, `dotnet test`, `dotnet format --verify-no-changes` (lint).
