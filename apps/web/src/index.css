@@ -5,31 +5,33 @@
 /*
  * Design tokens (semantic names). Change colours here, not in components.
  * The palette comes from assets/logo/stack-attack-logo-full.svg: brown #421814, yellow #fbc531,
- * cream #fee7bc and red #c52820. Text colours have at least 4.5:1 contrast on the background.
+ * cream #fee7bc and red #c52820. Written in oklch(lightness chroma hue), so a theme can shift one
+ * number to get a lighter, darker or differently tinted shade. Text colours have
+ * at least 4.5:1 contrast on the background.
  */
 :root {
-  --background: #fff6e3;
-  --foreground: #421814;
-  --primary: #fbc531;
-  --primary-foreground: #421814;
-  --muted: #fee7bc;
-  --border: #e4bf8d;
-  --ring: #421814;
-  --success: #1f6b3a;
-  --danger: #c52820;
+  --background: oklch(0.9751 0.0268 85.66);
+  --foreground: oklch(0.2727 0.0663 27.73);
+  --primary: oklch(0.8489 0.1616 86.77);
+  --primary-foreground: oklch(0.2727 0.0663 27.73);
+  --muted: oklch(0.936 0.0611 83.05);
+  --border: oklch(0.8251 0.0779 74.73);
+  --ring: oklch(0.2727 0.0663 27.73);
+  --success: oklch(0.4689 0.1076 151.36);
+  --danger: oklch(0.536 0.1937 28.66);
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #2a0f0c;
-    --foreground: #fee7bc;
-    --primary: #fbc531;
-    --primary-foreground: #421814;
-    --muted: #421814;
-    --border: #6b3a30;
-    --ring: #fbc531;
-    --success: #7dd68f;
-    --danger: #ff8a7a;
+    --background: oklch(0.2101 0.0458 28.08);
+    --foreground: oklch(0.936 0.0611 83.05);
+    --primary: oklch(0.8489 0.1616 86.77);
+    --primary-foreground: oklch(0.2727 0.0663 27.73);
+    --muted: oklch(0.2727 0.0663 27.73);
+    --border: oklch(0.407 0.0718 32.52);
+    --ring: oklch(0.8489 0.1616 86.77);
+    --success: oklch(0.802 0.1322 149.2);
+    --danger: oklch(0.7582 0.1448 29.02);
   }
 }
 
