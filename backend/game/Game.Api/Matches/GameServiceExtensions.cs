@@ -11,6 +11,8 @@ public static class GameServiceExtensions
         services.TryAddSingleton(TimeProvider.System);
         services.AddSingleton<IMatchStore, InMemoryMatchStore>();
         services.AddSingleton<IRoomCodeGenerator, RoomCodeGenerator>();
+        services.AddSingleton<IMatchSeedGenerator, MatchSeedGenerator>();
+        services.AddSingleton<IntentHandler>();
 
         // One MatchManager, reachable in two ways. `provider => ...` hands out the instance registered on the first
         // line; without it each registration would create its own.

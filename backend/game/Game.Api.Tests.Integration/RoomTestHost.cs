@@ -13,6 +13,9 @@ public sealed class RoomTestHost : IAsyncDisposable
 {
     public static readonly TimeSpan HoldTime = TimeSpan.FromSeconds(30);
 
+    /// <summary>Every match is dealt from this seed.</summary>
+    public const int Seed = 1;
+
     private readonly RoomConnectionHandler _handler;
 
     public RoomTestHost(params string[] codes)
@@ -20,6 +23,7 @@ public sealed class RoomTestHost : IAsyncDisposable
         Manager = new MatchManager(
             Store,
             codes.Length > 0 ? new FixedCodes(codes) : new RoomCodeGenerator(),
+            new FixedSeed(Seed),
             Connections,
             Time,
             Options.Create(new GameOptions()),
@@ -47,6 +51,17 @@ public sealed class RoomTestHost : IAsyncDisposable
         }
 
         return room;
+    }
+
+    /// <summary>Everyone in the full <paramref name="room"/> says they are ready, which starts the match.</summary>
+    public static async Task StartMatchAsync(Room room)
+    {
+        foreach (var player in room.Snapshot.Seats)
+        {
+            Assert.Equal(SetReadyResult.Done, await room.SetReadyAsync(player!, isReady: true));
+        }
+
+        Assert.True(room.Snapshot.IsMatchRunning);
     }
 
     public async Task<FakeConnection> ConnectAsync(PlayerIdentity player)
@@ -77,7 +92,7 @@ public sealed class RoomTestHost : IAsyncDisposable
     public async Task AdvanceAsync(TimeSpan time, Room room)
     {
         Time.Advance(time);
-        await room.StartMatchAsync(new Random(1));
+        await room.SetReadyAsync(new PlayerIdentity("not in the room"), isReady: false); // changes nothing
     }
 
     public static Room AssertJoined(JoinResult result, int seat)
@@ -100,13 +115,26 @@ public sealed class RoomTestHost : IAsyncDisposable
     }
 }
 
+/// <summary>Deals every match from the same seed, so a test knows the cards.</summary>
+public sealed class FixedSeed(int seed) : IMatchSeedGenerator
+{
+    public int Next() => seed;
+}
+
 public sealed class FakeConnection(PlayerIdentity player) : IConnection
 {
     public string Id { get; } = Guid.NewGuid().ToString();
 
     public PlayerIdentity Player { get; } = player;
 
-    public bool Send(GameMessage message) => true;
+    /// <summary>Everything sent to this player, oldest first.</summary>
+    public ConcurrentQueue<GameMessage> Sent { get; } = new();
+
+    public bool Send(GameMessage message)
+    {
+        Sent.Enqueue(message);
+        return true;
+    }
 
     public void Close(GameCloseCode code) { }
 }

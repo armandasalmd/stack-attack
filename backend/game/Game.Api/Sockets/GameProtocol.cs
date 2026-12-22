@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace StackAttack.Game.Api.Sockets;
 
@@ -23,6 +24,7 @@ public static class GameProtocol
     /// <summary>
     /// How messages are read and written: camelCase (the web defaults), plus strict reading so a frame with a
     /// missing or null required field is rejected instead of reaching a handler half-filled.
+    /// Enums are camelCase strings, and a null value is left out, which is what the generated TS types expect.
     /// </summary>
     public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
     {
@@ -30,5 +32,7 @@ public static class GameProtocol
         RespectRequiredConstructorParameters = true,
         // Accept "type" anywhere in the object, not only as its first property.
         AllowOutOfOrderMetadataProperties = true,
+        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+        Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase, allowIntegerValues: false) },
     };
 }

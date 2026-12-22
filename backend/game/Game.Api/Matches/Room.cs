@@ -2,6 +2,8 @@ using System.Collections.Concurrent;
 using System.Threading.Channels;
 using StackAttack.Game.Api.Sockets;
 using StackAttack.Game.Rules;
+using GameMessage = StackAttack.Game.Messages.GameMessage;
+using MatchView = StackAttack.Game.Messages.MatchView;
 
 namespace StackAttack.Game.Api.Matches;
 
@@ -12,6 +14,10 @@ namespace StackAttack.Game.Api.Matches;
 /// in the inbox (a <see cref="Channel{T}"/>) and returns a task for the answer. One task, <see cref="RunAsync"/>,
 /// takes work out and finishes each piece before the next. So two players joining at once, a timer running out
 /// and an intent can never overlap, and the private methods below need no locks.
+/// </para>
+/// <para>
+/// The room tells its players about every change itself, from the actor, so everyone gets the same changes in the
+/// same order. Sending only queues a message, so a slow player doesn't hold up the room.
 /// </para>
 /// <para>
 /// The methods take no <see cref="CancellationToken"/> on purpose: work in the inbox is always carried out, so a
@@ -28,6 +34,7 @@ public sealed class Room
     private readonly ConcurrentDictionary<PlayerIdentity, Room> _roomByPlayer;
     private readonly ConnectionRegistry _connections;
     private readonly IMatchStore _store;
+    private readonly IMatchSeedGenerator _seeds;
     private readonly TimeProvider _time;
     private readonly TimeSpan _seatHoldTime;
     private readonly Action<Room> _onClosed;
@@ -51,6 +58,7 @@ public sealed class Room
         ConcurrentDictionary<PlayerIdentity, Room> roomByPlayer,
         ConnectionRegistry connections,
         IMatchStore store,
+        IMatchSeedGenerator seeds,
         TimeProvider time,
         TimeSpan seatHoldTime,
         Action<Room> onClosed,
@@ -60,6 +68,7 @@ public sealed class Room
         _roomByPlayer = roomByPlayer;
         _connections = connections;
         _store = store;
+        _seeds = seeds;
         _time = time;
         _seatHoldTime = seatHoldTime;
         _onClosed = onClosed;
@@ -75,13 +84,12 @@ public sealed class Room
     /// <summary>Finishes when the actor's task has ended: the room closed or the host stopped.</summary>
     public Task Completion { get; private set; } = Task.CompletedTask;
 
-    /// <summary>Deals a match with the default house rules. Every seat must be taken.</summary>
-    /// <param name="random">Shuffles the deck. The actor uses it on its own task, so don't share it.</param>
-    public Task<StartMatchResult> StartMatchAsync(Random random) =>
-        AskAsync(() => StartMatch(random), ifClosed: StartMatchResult.RoomClosed);
+    /// <summary>Marks the player as ready or not. Once the room is full and everyone is ready, the match starts.</summary>
+    public Task<SetReadyResult> SetReadyAsync(PlayerIdentity player, bool isReady) =>
+        AskAsync(() => SetReady(player, isReady), ifClosed: SetReadyResult.NotInRoom);
 
     /// <summary>
-    /// Gives an intent to the rules engine. The caller must take the intent's seat from
+    /// Gives an intent to the rules engine. If it is accepted, every player gets their new view. The caller must take the intent's seat from
     /// <see cref="RoomSnapshot.SeatOf"/>, never from the client.
     /// </summary>
     /// <returns>The engine's answer, or <c>null</c> if no match has started or the room is closed.</returns>
@@ -93,10 +101,13 @@ public sealed class Room
     internal Task<LeaveResult> LeaveAsync(PlayerIdentity player) =>
         AskAsync(() => Leave(player), ifClosed: LeaveResult.NotInRoom);
 
-    /// <summary>The player's connection dropped: unless a match is running, hold their seat for a while, then free it.</summary>
+    /// <summary>
+    /// The player's connection dropped: unless a match is running, hold their seat for a while, then free it. Before
+    /// the match they are also no longer ready, so it can't start without them.
+    /// </summary>
     internal Task PlayerDisconnectedAsync(PlayerIdentity player) => AskAsync(() => HoldSeat(player));
 
-    /// <summary>The player is back: their seat is no longer about to be freed.</summary>
+    /// <summary>The player is back: their seat is no longer about to be freed, and they get the current state.</summary>
     internal Task PlayerConnectedAsync(PlayerIdentity player) => AskAsync(() => PlayerReturned(player));
 
     internal void Start() => Completion = Task.Run(RunAsync);
@@ -168,6 +179,7 @@ public sealed class Room
     {
         if (_state.SeatOf(player) is { } current)
         {
+            SendEverythingTo(player, current); // the answer to their request, though nothing changed
             return new JoinResult.Joined(this, current);
         }
 
@@ -186,7 +198,8 @@ public sealed class Room
             return new JoinResult.Refused(JoinRefusal.AlreadyInAnotherRoom);
         }
 
-        _state = _state.WithSeat(seat, player);
+        _state = _state.WithPlayer(seat, player);
+        SendRoomState();
         return new JoinResult.Joined(this, seat);
     }
 
@@ -203,7 +216,7 @@ public sealed class Room
         }
 
         EndHold(player);
-        var left = _state.WithSeat(seat, null);
+        var left = _state.WithoutPlayer(seat);
         if (left.OwnerSeat == seat && left.LowestTakenSeat is { } newOwner)
         {
             left = left with { OwnerSeat = newOwner };
@@ -211,6 +224,7 @@ public sealed class Room
 
         _state = left;
         _roomByPlayer.TryRemove(player, out _);
+        SendRoomState();
         return LeaveResult.Left;
     }
 
@@ -221,6 +235,10 @@ public sealed class Room
         if (_connections.Find(player) is not null)
         {
             EndHold(player);
+            if (_state.SeatOf(player) is { } seat)
+            {
+                SendEverythingTo(player, seat);
+            }
         }
     }
 
@@ -228,9 +246,15 @@ public sealed class Room
     {
         // The player can be back before we hear about the drop, because the old connection takes a moment to
         // close. PlayerConnectedAsync may then have run already, so a timer started now would never be stopped.
-        if (_state.SeatOf(player) is null || _state.IsMatchRunning || _connections.Find(player) is not null)
+        if (_state.SeatOf(player) is not { } seat || _state.IsMatchRunning || _connections.Find(player) is not null)
         {
             return;
+        }
+
+        if (_state.Match is null && _state.ReadySeats.Contains(seat))
+        {
+            _state = _state.WithReady(seat, false);
+            SendRoomState();
         }
 
         EndHold(player); // a new drop gets the full time again
@@ -277,22 +301,39 @@ public sealed class Room
         }
     }
 
-    private StartMatchResult StartMatch(Random random)
+    private SetReadyResult SetReady(PlayerIdentity player, bool isReady)
     {
+        if (_state.SeatOf(player) is not { } seat)
+        {
+            return SetReadyResult.NotInRoom;
+        }
+
         if (_state.Match is not null)
         {
-            return StartMatchResult.AlreadyStarted;
+            return SetReadyResult.MatchStarted;
         }
 
-        if (!_state.IsFull)
+        _state = _state.WithReady(seat, isReady);
+        SendRoomState();
+        if (_state.IsEveryoneReady)
         {
-            return StartMatchResult.RoomNotFull;
+            StartMatch();
         }
+
+        return SetReadyResult.Done;
+    }
+
+    private void StartMatch()
+    {
+        var seed = _seeds.Next();
+        // With the seed and the intents, a match that went wrong can be replayed.
+        _logger.LogInformation(
+            "Match in room {RoomCode} starts with {PlayerCount} players and seed {Seed}.", Code, _state.Seats.Count, seed);
 
         _rules = RulesFactory.Create(RuleOptions.Default);
-        _state = _state with { Match = _rules.NewMatch(_state.Seats.Count, random) };
+        _state = _state with { Match = _rules.NewMatch(_state.Seats.Count, new Random(seed)) };
         EndAllHolds(); // from here on every seat is kept
-        return StartMatchResult.Started;
+        SendMatchViews([]);
     }
 
     private ApplyResult? Apply(Intent intent)
@@ -306,8 +347,10 @@ public sealed class Room
         if (result is ApplyResult.Accepted accepted)
         {
             _state = _state with { Match = accepted.State };
+            SendMatchViews(accepted.Events);
             if (!_state.IsMatchRunning)
             {
+                SendToAll(_ => MessageMapper.ToMatchFinished(accepted.State));
                 HoldOfflineSeats();
             }
         }
@@ -321,6 +364,48 @@ public sealed class Room
         foreach (var player in _state.Seats.OfType<PlayerIdentity>())
         {
             HoldSeat(player); // does nothing for a connected player
+        }
+    }
+
+    private void SendRoomState() => SendToAll(seat => MessageMapper.ToRoomState(_state, seat));
+
+    private void SendMatchViews(IReadOnlyList<MatchEvent> events) => SendToAll(seat => ViewFor(seat, events));
+
+    // For a player who just joined again or reconnected: the room and, if there is one, the match and its result.
+    private void SendEverythingTo(PlayerIdentity player, int seat)
+    {
+        if (_connections.Find(player) is not { } connection)
+        {
+            return;
+        }
+
+        connection.Send(MessageMapper.ToRoomState(_state, seat));
+        if (_state.Match is not { } match)
+        {
+            return;
+        }
+
+        connection.Send(ViewFor(seat, events: []));
+        if (!_state.IsMatchRunning)
+        {
+            connection.Send(MessageMapper.ToMatchFinished(match));
+        }
+    }
+
+    // Only called once a match has started, so there are rules and a match.
+    private MatchView ViewFor(int seat, IReadOnlyList<MatchEvent> events) =>
+        MessageMapper.ToMatchView(_state.Match!, seat, _state.Names, _rules!.LegalMoves(_state.Match!, seat), events);
+
+    // Each player gets their own message, made for their seat. Players who are offline are skipped: they get the
+    // current state when they are back.
+    private void SendToAll(Func<int, GameMessage> messageFor)
+    {
+        for (var seat = 1; seat <= _state.Seats.Count; seat++)
+        {
+            if (_state.Seats[seat - 1] is { } player && _connections.Find(player) is { } connection)
+            {
+                connection.Send(messageFor(seat));
+            }
         }
     }
 

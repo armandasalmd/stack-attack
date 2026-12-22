@@ -3,7 +3,13 @@ import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 // The Tapper output as text (Vite's ?raw import): its types don't exist at runtime.
 import generated from '../../gen/game-messages/index.ts?raw'
-import { CLOSE_CODES, MESSAGE_TYPES, PROTOCOL_VERSION, parseGameMessage } from '../protocol'
+import {
+  CLOSE_CODES,
+  MATCH_EVENT_TYPES,
+  MESSAGE_TYPES,
+  PROTOCOL_VERSION,
+  parseGameMessage,
+} from '../protocol'
 
 // The C# sources as text: Tapper can't emit the close codes or the protocol version (see
 // GameCloseCode.cs), so protocol.ts copies them. Read with Node, because Vite doesn't serve files
@@ -13,9 +19,10 @@ const readBackend = (file: string) =>
 const protocolSource = readBackend('Game.Api/Sockets/GameProtocol.cs')
 const closeCodesSource = readBackend('Game.Messages/GameCloseCode.cs')
 
-/** Names of the generated types that extend GameMessage, e.g. "ServerHello". */
-function generatedMessageNames(): string[] {
-  return [...generated.matchAll(/export type (\w+) = \{[^}]*\} & GameMessage;/g)].map((m) => m[1])
+/** Names of the generated types that directly extend `base`, e.g. "ServerHello" for GameMessage. */
+function generatedNames(base: string): string[] {
+  const pattern = new RegExp(`export type (\\w+) = \\{[^}]*\\} & ${base};`, 'g')
+  return [...generated.matchAll(pattern)].map((m) => m[1])
 }
 
 const camelCase = (name: string) => name[0].toLowerCase() + name.slice(1)
@@ -32,9 +39,18 @@ function csharpCloseCodes(): Record<string, number> {
 
 describe('game protocol', () => {
   it('should map every generated message record to its discriminator', () => {
-    const expected = generatedMessageNames().map(camelCase)
+    // Intent is only the base of the intents, never a message itself.
+    const direct = generatedNames('GameMessage').filter((name) => name !== 'Intent')
+    const intents = generatedNames('Intent')
+    expect(direct.length).toBeGreaterThan(0)
+    expect(intents.length).toBeGreaterThan(0)
+    expect([...MESSAGE_TYPES].sort()).toEqual([...direct, ...intents].map(camelCase).sort())
+  })
+
+  it('should map every generated match event to its discriminator', () => {
+    const expected = generatedNames('MatchEvent').map(camelCase)
     expect(expected.length).toBeGreaterThan(0)
-    expect([...MESSAGE_TYPES].sort()).toEqual(expected.sort())
+    expect([...MATCH_EVENT_TYPES].sort()).toEqual(expected.sort())
   })
 
   it('should parse known messages and narrow them by type', () => {

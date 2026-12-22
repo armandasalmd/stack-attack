@@ -98,7 +98,8 @@ tasks:
       - dotnet tool restore
       # Start clean so a deleted record doesn't leave a stale file behind.
       - rm -rf ../apps/web/src/gen/game-messages
-      - dotnet tapper --project game/Game.Messages/Game.Messages.csproj --output ../apps/web/src/gen/game-messages
+      # unionCamel: enums become unions of the camelCase strings that GameProtocol.Json writes.
+      - dotnet tapper --project game/Game.Messages/Game.Messages.csproj --output ../apps/web/src/gen/game-messages --enum unionCamel
       # Tapper names the file after the C# namespace; index.ts lets the web app import '@/gen/game-messages'.
       - mv ../apps/web/src/gen/game-messages/StackAttack.Game.Messages.ts ../apps/web/src/gen/game-messages/index.ts
 

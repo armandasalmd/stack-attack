@@ -7,6 +7,7 @@ using StackAttack.Game.Api.Matches;
 using StackAttack.Game.Api.Sockets;
 using StackAttack.Game.Messages;
 using StackAttack.Game.Rules;
+using Forfeit = StackAttack.Game.Rules.Forfeit;
 using static StackAttack.Game.Api.Tests.Integration.RoomTestHost;
 
 namespace StackAttack.Game.Api.Tests.Integration;
@@ -45,6 +46,28 @@ public class RoomDropTests
 
         AssertRefused(JoinRefusal.UnknownCode, await host.Manager.JoinRoomAsync(Player(2), room.Code));
         await room.Completion.WaitAsync(TimeSpan.FromSeconds(10));
+    }
+
+    // The web app sends a join after every reconnect, so coming back late is only noticed when there is no seat left.
+    [Fact]
+    public async Task Back_too_late_can_join_again_while_there_is_a_seat()
+    {
+        await using var host = new RoomTestHost();
+        var room = await host.OpenRoomAsync(playerCount: 2, joined: 2);
+        await host.DropAsync(await host.ConnectAsync(Player(1)));
+        await host.AdvanceAsync(HoldTime + TimeSpan.FromSeconds(10), room);
+
+        var back = await host.ConnectAsync(Player(1));
+        Assert.Empty(back.Sent);
+        AssertJoined(await host.Manager.JoinRoomAsync(Player(1), room.Code), seat: 1);
+        Assert.Equal(1, Assert.IsType<RoomState>(Assert.Single(back.Sent)).YourSeat);
+
+        // Late again, and this time someone else took the seat.
+        await host.DropAsync(back);
+        await host.AdvanceAsync(HoldTime, room);
+        await host.Manager.JoinRoomAsync(Player(3), room.Code);
+        await host.ConnectAsync(Player(1));
+        AssertRefused(JoinRefusal.RoomFull, await host.Manager.JoinRoomAsync(Player(1), room.Code));
     }
 
     [Fact]
@@ -157,7 +180,7 @@ public class RoomDropTests
         await using var host = new RoomTestHost();
         var room = await host.OpenRoomAsync(playerCount: 2, joined: 2);
         await host.ConnectAsync(Player(2));
-        await room.StartMatchAsync(new Random(1));
+        await StartMatchAsync(room);
         await host.DropAsync(await host.ConnectAsync(Player(1)));
         await host.AdvanceAsync(HoldTime * 2, room);
 
@@ -177,7 +200,7 @@ public class RoomDropTests
         var room = await host.OpenRoomAsync(playerCount: 2, joined: 2);
         var connection = await host.ConnectAsync(Player(1));
         await host.ConnectAsync(Player(2));
-        await room.StartMatchAsync(new Random(1));
+        await StartMatchAsync(room);
         await room.ApplyAsync(new Forfeit(2));
 
         await host.DropAsync(connection);
@@ -200,7 +223,7 @@ public class RoomDropTests
             await host.DropAsync(connection);
         }
 
-        Assert.Equal(StartMatchResult.Started, await room.StartMatchAsync(new Random(1)));
+        await StartMatchAsync(room);
         if (!dropBeforeTheStart)
         {
             await host.DropAsync(connection);
@@ -210,6 +233,22 @@ public class RoomDropTests
 
         Assert.Equal(1, room.Snapshot.SeatOf(Player(1)));
         Assert.Same(room, host.Manager.FindRoom(Player(1)));
+    }
+
+    [Fact]
+    public async Task Dropping_before_the_match_makes_the_player_not_ready()
+    {
+        await using var host = new RoomTestHost();
+        var room = await host.OpenRoomAsync(playerCount: 2, joined: 2);
+        var other = await host.ConnectAsync(Player(2));
+        var connection = await host.ConnectAsync(Player(1));
+        await room.SetReadyAsync(Player(1), isReady: true);
+
+        await host.DropAsync(connection);
+
+        Assert.False(Assert.IsType<RoomState>(other.Sent.Last()).Seats[0].IsReady);
+        await room.SetReadyAsync(Player(2), isReady: true);
+        Assert.Null(room.Snapshot.Match); // doesn't start without player 1
     }
 
     // The same rule through the real host: sockets, dependency injection and shutdown.

@@ -8,30 +8,51 @@ namespace StackAttack.Game.Api.Tests.Integration;
 public class RoomMatchTests
 {
     [Fact]
-    public async Task Match_needs_a_full_room_and_starts_once()
+    public async Task Match_starts_when_the_room_is_full_and_everyone_is_ready()
     {
         await using var host = new RoomTestHost();
         var room = await host.OpenRoomAsync(playerCount: 3, joined: 2);
+        await room.SetReadyAsync(Player(1), isReady: true);
+        await room.SetReadyAsync(Player(2), isReady: true);
+        Assert.Null(room.Snapshot.Match); // a free seat
         Assert.Null(await room.ApplyAsync(new ConfirmSwap(1)));
-        Assert.Equal(StartMatchResult.RoomNotFull, await room.StartMatchAsync(new Random(1)));
 
         await host.Manager.JoinRoomAsync(Player(3), room.Code);
+        await room.SetReadyAsync(Player(1), isReady: false);
+        await room.SetReadyAsync(Player(3), isReady: true);
+        Assert.Null(room.Snapshot.Match); // player 1 changed their mind
 
-        Assert.Equal(StartMatchResult.Started, await room.StartMatchAsync(new Random(1)));
-        Assert.Equal(StartMatchResult.AlreadyStarted, await room.StartMatchAsync(new Random(2)));
+        Assert.Equal(SetReadyResult.Done, await room.SetReadyAsync(Player(1), isReady: true));
+
         Assert.Equal(3, room.Snapshot.Match!.Players.Count);
         Assert.Equal(MatchPhase.Swapping, room.Snapshot.Match.Phase);
+        Assert.Equal(SetReadyResult.MatchStarted, await room.SetReadyAsync(Player(1), isReady: false));
     }
 
     [Fact]
-    public async Task Same_seed_deals_the_same_match()
+    public async Task Next_player_in_a_seat_starts_as_not_ready()
+    {
+        await using var host = new RoomTestHost();
+        var room = await host.OpenRoomAsync(playerCount: 2, joined: 2);
+        await room.SetReadyAsync(Player(2), isReady: true);
+        await host.Manager.LeaveRoomAsync(Player(2));
+        await host.Manager.JoinRoomAsync(Player(3), room.Code);
+
+        await room.SetReadyAsync(Player(1), isReady: true);
+
+        Assert.Equal([1], room.Snapshot.ReadySeats);
+        Assert.Null(room.Snapshot.Match);
+    }
+
+    [Fact]
+    public async Task Match_is_dealt_from_the_generated_seed()
     {
         await using var host = new RoomTestHost();
         var room = await host.OpenRoomAsync(playerCount: 2, joined: 2);
 
-        await room.StartMatchAsync(new Random(42));
+        await StartMatchAsync(room);
 
-        var expected = RulesFactory.Create(RuleOptions.Default).NewMatch(2, new Random(42));
+        var expected = RulesFactory.Create(RuleOptions.Default).NewMatch(2, new Random(Seed));
         Assert.Equal(expected.DrawPile, room.Snapshot.Match!.DrawPile);
     }
 
@@ -40,7 +61,7 @@ public class RoomMatchTests
     {
         await using var host = new RoomTestHost();
         var room = await host.OpenRoomAsync(playerCount: 5, joined: 5);
-        await room.StartMatchAsync(new Random(1));
+        await StartMatchAsync(room);
 
         // 20 copies of each seat's confirm. If two overlapped, both would see an unconfirmed seat, or one seat's
         // confirm would overwrite another's.
@@ -58,7 +79,7 @@ public class RoomMatchTests
     {
         await using var host = new RoomTestHost();
         var room = await host.OpenRoomAsync(playerCount: 2, joined: 2);
-        await room.StartMatchAsync(new Random(1));
+        await StartMatchAsync(room);
         var before = room.Snapshot;
 
         Assert.Equal(new ApplyResult.Rejected(RejectionReason.WrongPhase), await room.ApplyAsync(new PickUp(1)));
@@ -71,7 +92,7 @@ public class RoomMatchTests
     {
         await using var host = new RoomTestHost();
         var room = await host.OpenRoomAsync(playerCount: 2, joined: 2);
-        await room.StartMatchAsync(new Random(1));
+        await StartMatchAsync(room);
         Assert.Equal(LeaveResult.MatchRunning, await host.Manager.LeaveRoomAsync(Player(1)));
 
         Assert.IsType<ApplyResult.Accepted>(await room.ApplyAsync(new Forfeit(1)));
