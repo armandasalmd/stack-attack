@@ -25,7 +25,7 @@ jobs:
         with:
           dotnet-version: '11.0.x'
       # NuGet packages and local tools, keyed on everything that pins a version.
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: ~/.nuget/packages
           key: nuget-${{ runner.os }}-${{ hashFiles('backend/**/*.csproj', 'backend/Directory.Build.props', 'backend/.config/dotnet-tools.json') }}
