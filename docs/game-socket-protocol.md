@@ -24,7 +24,7 @@ The client's first message must be a valid `Identify` (protocol version and Gues
 | 4000 | Wrong protocol version |
 | 4001 | Replaced by a newer connection of the same player |
 
-Tapper can't emit the enum (ADR 0005, section 7), so `apps/web/src/game/protocol.ts` copies it as `CLOSE_CODES`, and `protocol.test.ts` checks that both match.
+Tapper can't emit the enum (ADR 0005, section 7), so `apps/web/src/socket/protocol.ts` copies it as `CLOSE_CODES`, and `protocol.test.ts` checks that both match.
 
 ## Connections
 

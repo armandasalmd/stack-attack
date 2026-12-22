@@ -6,7 +6,7 @@ using StackAttack.Game.Messages;
 namespace StackAttack.Game.Api.Tests.Integration;
 
 // Pins the WebSocket wire format. Tapper generates a TS type per record but not the "type"
-// discriminator, so the web app maps discriminators to types by hand (apps/web/src/game/protocol.ts).
+// discriminator, so the web app maps discriminators to types by hand (apps/web/src/socket/protocol.ts).
 // That map relies on the convention checked here: discriminator = record name in camelCase.
 public class GameMessageTests
 {

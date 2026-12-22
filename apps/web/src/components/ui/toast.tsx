@@ -1,11 +1,12 @@
 import { Toast } from '@base-ui/react/toast'
-import { X } from 'lucide-react'
+import { LoaderCircle, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 /**
  * Raises toasts from anywhere, also outside React (the socket client):
  * `toastManager.add({ title })`. Adding with an existing `id` updates that toast in place, and
- * `timeout: 0` keeps a toast until it is closed. Needs one <Toaster /> on the page.
+ * `timeout: 0` keeps a toast until it is closed. `type: 'loading'` adds a spinner. Needs one
+ * <Toaster /> on the page.
  */
 export const toastManager = Toast.createToastManager()
 
@@ -35,6 +36,12 @@ function ToastList() {
       className="translate-x-(--toast-swipe-movement-x) translate-y-(--toast-swipe-movement-y) rounded-lg border border-border bg-background text-foreground shadow-lg transition-[opacity,translate] duration-200 select-none data-ending-style:opacity-0 data-limited:hidden data-starting-style:translate-y-4 data-starting-style:opacity-0"
     >
       <Toast.Content className="flex items-center gap-3 p-3">
+        {toast.type === 'loading' && (
+          <LoaderCircle
+            aria-hidden
+            className="size-5 shrink-0 animate-spin motion-reduce:animate-none"
+          />
+        )}
         <div className="min-w-0 flex-1 text-sm">
           <Toast.Title className="font-semibold" />
           <Toast.Description />

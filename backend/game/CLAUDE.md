@@ -10,11 +10,11 @@ Root rules live in `../../AGENTS.md`; the architecture is in ADR 0005. This file
 - Config comes from `GAME_*` environment variables: `GameOptions` derives from Core's `ServiceOptions` and is loaded with `AddServiceOptions<GameOptions>()`, which validates its DataAnnotations at startup. See `/.env.example`.
 - Concurrency: each room, with its match, is an actor, so its state needs no locks (ADR 0005 §2 and §9). Connections are thin: parse a message, post an intent. Explain non-obvious channel/task code in comments, the owner is rusty on .NET.
 - Pass `CancellationToken`s through; no `async void`, no `.Result`/`.Wait()`.
-- Realtime messages are C# records in `Game.Messages` (records and enums only, `System.Text.Json` attributes, no logic). Each derives from `GameMessage` and is registered with `[JsonDerivedType(typeof(X), "x")]`, the discriminator being the record name in camelCase (enforced by `GameMessageTests`), and carries Tapper's `[TranspilationSource]`. `task gen` writes TS types into `apps/web/src/gen/game-messages/`; never hand-write TS duplicates. Tapper emits no `type` union, so a new message also needs one line in `apps/web/src/game/protocol.ts` (ADR 0005, section 7).
+- Realtime messages are C# records in `Game.Messages` (records and enums only, `System.Text.Json` attributes, no logic). Each derives from `GameMessage` and is registered with `[JsonDerivedType(typeof(X), "x")]`, the discriminator being the record name in camelCase (enforced by `GameMessageTests`), and carries Tapper's `[TranspilationSource]`. `task gen` writes TS types into `apps/web/src/gen/game-messages/`; never hand-write TS duplicates. Tapper emits no `type` union, so a new message also needs one line in `apps/web/src/socket/protocol.ts` (ADR 0005, section 7).
 - Sockets (`Game.Api/Sockets/`). Read `docs/game-socket-protocol.md` before changing the handshake, close codes or connection lifecycle.
   - Take the player from `connection.Player`; never trust an id in a payload.
   - A new message gets a `case` in `GameMessageDispatcher`; without one it closes the connection with 1008.
-  - A new `GameCloseCode` must be copied to `CLOSE_CODES` in `apps/web/src/game/protocol.ts`.
+  - A new `GameCloseCode` must be copied to `CLOSE_CODES` in `apps/web/src/socket/protocol.ts`.
 - Rooms and matches (`Game.Api/Matches/`; decisions in ADR 0005 §9):
   - Go through `IMatchManager`. Expected refusals are typed results, not exceptions.
   - Change room state only on the actor: a public method in `Room` that calls `AskAsync`, plus a private one that changes `_state`. Never await a room's own public method from inside it: that deadlocks.

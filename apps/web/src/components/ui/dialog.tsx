@@ -1,3 +1,4 @@
+import { AlertDialog as BaseAlertDialog } from '@base-ui/react/alert-dialog'
 import { Dialog as BaseDialog } from '@base-ui/react/dialog'
 import type { ComponentProps } from 'react'
 import { cn } from '@/lib/utils'
@@ -13,6 +14,12 @@ import { cn } from '@/lib/utils'
 export const Dialog = BaseDialog.Root
 export const DialogTrigger = BaseDialog.Trigger
 export const DialogClose = BaseDialog.Close
+
+/**
+ * A dialog that needs an answer: a click outside doesn't close it, and screen readers announce it at
+ * once. Takes the same children as Dialog. Pass `open` without `onOpenChange` to ignore Escape too.
+ */
+export const AlertDialog = BaseAlertDialog.Root
 
 /** The popup with its backdrop, centred on the screen. */
 export function DialogContent({ className, ...props }: ComponentProps<typeof BaseDialog.Popup>) {

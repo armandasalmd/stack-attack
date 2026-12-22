@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { expect, it } from 'vitest'
-import { Button } from './button'
+import { Button } from '../button'
 import {
   Dialog,
   DialogClose,
@@ -8,9 +8,9 @@ import {
   DialogDescription,
   DialogTitle,
   DialogTrigger,
-} from './dialog'
+} from '../dialog'
 
-it('opens from its trigger, is labelled by its title and closes', async () => {
+it('should open from its trigger, be labelled by its title and close', async () => {
   render(
     <Dialog>
       <DialogTrigger render={<Button />}>Open</DialogTrigger>
