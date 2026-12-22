@@ -93,11 +93,11 @@ public sealed class Room
     internal Task<LeaveResult> LeaveAsync(PlayerIdentity player) =>
         AskAsync(() => Leave(player), ifClosed: LeaveResult.NotInRoom);
 
-    /// <summary>The player's connection dropped: before a match, hold their seat for a while, then free it.</summary>
-    internal Task PlayerDisconnectedAsync(PlayerIdentity player) => AskAsync(() => HoldSeat(player), ifClosed: false);
+    /// <summary>The player's connection dropped: unless a match is running, hold their seat for a while, then free it.</summary>
+    internal Task PlayerDisconnectedAsync(PlayerIdentity player) => AskAsync(() => HoldSeat(player));
 
     /// <summary>The player is back: their seat is no longer about to be freed.</summary>
-    internal Task PlayerConnectedAsync(PlayerIdentity player) => AskAsync(() => EndHold(player), ifClosed: false);
+    internal Task PlayerConnectedAsync(PlayerIdentity player) => AskAsync(() => PlayerReturned(player));
 
     internal void Start() => Completion = Task.Run(RunAsync);
 
@@ -117,6 +117,10 @@ public sealed class Room
 
         EndAllHolds();
     }
+
+    // For work without an answer. The task still finishes only when the work is done; a closed room ignores it.
+    private Task AskAsync(Action work) =>
+        AskAsync(() => { work(); return true; }, ifClosed: false);
 
     // Queues work for the actor and returns a task for its answer. A closed room answers ifClosed instead.
     private Task<T> AskAsync<T>(Func<T> work, T ifClosed)
@@ -172,8 +176,7 @@ public sealed class Room
             return new JoinResult.Refused(JoinRefusal.MatchStarted);
         }
 
-        var index = _state.Seats.IndexOf(null); // the lowest free seat
-        if (index < 0)
+        if (_state.LowestFreeSeat is not { } seat)
         {
             return new JoinResult.Refused(JoinRefusal.RoomFull);
         }
@@ -183,8 +186,8 @@ public sealed class Room
             return new JoinResult.Refused(JoinRefusal.AlreadyInAnotherRoom);
         }
 
-        _state = _state with { Seats = _state.Seats.SetItem(index, player) };
-        return new JoinResult.Joined(this, index + 1);
+        _state = _state.WithSeat(seat, player);
+        return new JoinResult.Joined(this, seat);
     }
 
     private LeaveResult Leave(PlayerIdentity player)
@@ -200,65 +203,70 @@ public sealed class Room
         }
 
         EndHold(player);
-        var seats = _state.Seats.SetItem(seat - 1, null);
-        var owner = _state.OwnerSeat;
-        if (owner == seat && seats.FindIndex(p => p is not null) is >= 0 and var lowestTaken)
+        var left = _state.WithSeat(seat, null);
+        if (left.OwnerSeat == seat && left.LowestTakenSeat is { } newOwner)
         {
-            owner = lowestTaken + 1;
+            left = left with { OwnerSeat = newOwner };
         }
 
-        _state = _state with { Seats = seats, OwnerSeat = owner };
+        _state = left;
         _roomByPlayer.TryRemove(player, out _);
         return LeaveResult.Left;
     }
 
-    private bool HoldSeat(PlayerIdentity player)
+    private void PlayerReturned(PlayerIdentity player)
+    {
+        // This notice can be late: the connection it is about may already have been replaced, and the newer one
+        // dropped. Then the player is offline and their hold must go on.
+        if (_connections.Find(player) is not null)
+        {
+            EndHold(player);
+        }
+    }
+
+    private void HoldSeat(PlayerIdentity player)
     {
         // The player can be back before we hear about the drop, because the old connection takes a moment to
         // close. PlayerConnectedAsync may then have run already, so a timer started now would never be stopped.
         if (_state.SeatOf(player) is null || _state.IsMatchRunning || _connections.Find(player) is not null)
         {
-            return false;
+            return;
         }
 
         EndHold(player); // a new drop gets the full time again
         var hold = new SeatHold();
         // The callback runs on a thread-pool thread, so it only puts work in the inbox.
         hold.Timer = _time.CreateTimer(
-            _ => AskAsync(() => HoldRanOut(player, hold), ifClosed: false), null, _seatHoldTime, Timeout.InfiniteTimeSpan);
+            _ => AskAsync(() => HoldRanOut(player, hold)), null, _seatHoldTime, Timeout.InfiniteTimeSpan);
         _holds[player] = hold;
-        return true;
     }
 
-    private bool HoldRanOut(PlayerIdentity player, SeatHold hold)
+    private void HoldRanOut(PlayerIdentity player, SeatHold hold)
     {
         // Stopping a timer doesn't take back work it has already queued. So an old timer can still get here after
         // the player returned, and maybe dropped again: only the player's current hold may free the seat.
         if (_holds.GetValueOrDefault(player) != hold)
         {
-            return false;
+            return;
         }
 
         EndHold(player);
         // Back just in time: connected, but PlayerConnectedAsync is still behind us in the inbox.
         if (_connections.Find(player) is not null)
         {
-            return false;
+            return;
         }
 
         _logger.LogInformation("Player {PlayerId} did not return to room {RoomCode}.", player.PlayerId, Code);
-        return Leave(player) == LeaveResult.Left;
+        Leave(player);
     }
 
-    private bool EndHold(PlayerIdentity player)
+    private void EndHold(PlayerIdentity player)
     {
-        if (!_holds.Remove(player, out var hold))
+        if (_holds.Remove(player, out var hold))
         {
-            return false;
+            hold.Timer?.Dispose();
         }
-
-        hold.Timer?.Dispose();
-        return true;
     }
 
     private void EndAllHolds()
@@ -298,9 +306,22 @@ public sealed class Room
         if (result is ApplyResult.Accepted accepted)
         {
             _state = _state with { Match = accepted.State };
+            if (!_state.IsMatchRunning)
+            {
+                HoldOfflineSeats();
+            }
         }
 
         return result;
+    }
+
+    // The match just finished. Its seats were kept no matter what, so players who are offline now have no timer yet.
+    private void HoldOfflineSeats()
+    {
+        foreach (var player in _state.Seats.OfType<PlayerIdentity>())
+        {
+            HoldSeat(player); // does nothing for a connected player
+        }
     }
 
     private async Task SaveAsync()

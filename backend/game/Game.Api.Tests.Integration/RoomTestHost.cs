@@ -53,9 +53,12 @@ public sealed class RoomTestHost : IAsyncDisposable
     {
         var connection = new FakeConnection(player);
         Connections.Register(connection);
-        await _handler.OnConnectedAsync(connection, CancellationToken.None);
+        await NotifyConnectedAsync(connection);
         return connection;
     }
+
+    public async Task NotifyConnectedAsync(FakeConnection connection) =>
+        await _handler.OnConnectedAsync(connection, CancellationToken.None);
 
     /// <summary>Drops the connection as the socket endpoint does; done once the room has heard about it.</summary>
     public async Task DropAsync(FakeConnection connection)

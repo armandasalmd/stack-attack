@@ -20,7 +20,7 @@ builder.WebHost.UseUrls(options.ListenUrl());
 builder.Services.AddOpenApi(o => o.OpenApiVersion = OpenApiSpecVersion.OpenApi3_1);
 builder.Services.AddServiceHealthChecks();
 builder.Services.AddGameSockets();
-builder.Services.AddMatches();
+builder.Services.AddGameServices();
 
 var app = builder.Build();
 
@@ -34,7 +34,7 @@ app.MapScalarApiReference();      // API docs at /scalar
 
 app.MapServiceHealthChecks();
 
-// The game WebSocket at /ws (see backend/game/CLAUDE.md, "Socket protocol").
+// The game WebSocket at /ws (see docs/game-socket-protocol.md).
 app.MapGameSocket(options);
 
 app.Run();

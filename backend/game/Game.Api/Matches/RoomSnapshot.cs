@@ -19,5 +19,15 @@ public sealed record RoomSnapshot(string Code, int OwnerSeat, ImmutableList<Play
     public bool IsMatchRunning => Match is { Phase: not MatchPhase.Finished };
 
     /// <summary>The player's seat (1-based), or <c>null</c> if they are not in this room.</summary>
-    public int? SeatOf(PlayerIdentity player) => Seats.IndexOf(player) is >= 0 and var index ? index + 1 : null;
+    public int? SeatOf(PlayerIdentity player) => ToSeat(Seats.IndexOf(player));
+
+    public int? LowestFreeSeat => ToSeat(Seats.IndexOf(null));
+
+    public int? LowestTakenSeat => ToSeat(Seats.FindIndex(player => player is not null));
+
+    /// <summary>A copy with <paramref name="player"/> in the seat, or the seat free if <c>null</c>.</summary>
+    public RoomSnapshot WithSeat(int seat, PlayerIdentity? player) => this with { Seats = Seats.SetItem(seat - 1, player) };
+
+    // Seats count from 1 and list indexes from 0; the list methods return -1 when nothing matches.
+    private static int? ToSeat(int index) => index >= 0 ? index + 1 : null;
 }

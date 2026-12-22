@@ -210,18 +210,18 @@ public class RoomTests
     public async Task Stopping_ends_every_room_and_refuses_new_ones()
     {
         var host = new RoomTestHost();
-        var lobby = await host.OpenRoomAsync(playerCount: 3);
+        var waiting = await host.OpenRoomAsync(playerCount: 3);
         var match = AssertJoined(await host.Manager.CreateRoomAsync(Player(2), 2), seat: 1);
         await host.Manager.JoinRoomAsync(Player(3), match.Code);
         await match.StartMatchAsync(new Random(1));
-        Assert.False(lobby.Completion.IsCompleted);
+        Assert.False(waiting.Completion.IsCompleted);
 
         await host.Manager.StopAsync(CancellationToken.None).WaitAsync(Timeout);
 
-        Assert.True(lobby.Completion.IsCompletedSuccessfully);
+        Assert.True(waiting.Completion.IsCompletedSuccessfully);
         Assert.True(match.Completion.IsCompletedSuccessfully);
         await Assert.ThrowsAsync<OperationCanceledException>(() => host.Manager.CreateRoomAsync(Player(9), 2));
-        AssertRefused(JoinRefusal.UnknownCode, await host.Manager.JoinRoomAsync(Player(9), lobby.Code));
+        AssertRefused(JoinRefusal.UnknownCode, await host.Manager.JoinRoomAsync(Player(9), waiting.Code));
     }
 
     // Task.Run puts each call on the thread pool, so they really do overlap.

@@ -5,7 +5,8 @@ namespace StackAttack.Game.Api.Matches;
 /// <summary>Keeps the latest snapshot of every open room (ADR 0005, section 4).</summary>
 /// <remarks>
 /// Only data lives here; the running actors are in <see cref="MatchManager"/>. The methods are asynchronous
-/// because the Stage 2 version talks to Redis. Codes are in upper case.
+/// because the Stage 2 version talks to Redis. They take no <see cref="CancellationToken"/>: the room has already
+/// changed when it saves, so giving up halfway would only leave the store out of date. Codes are in upper case.
 /// </remarks>
 public interface IMatchStore
 {

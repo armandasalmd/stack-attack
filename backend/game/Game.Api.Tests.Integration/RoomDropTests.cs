@@ -6,6 +6,7 @@ using Microsoft.Extensions.Time.Testing;
 using StackAttack.Game.Api.Matches;
 using StackAttack.Game.Api.Sockets;
 using StackAttack.Game.Messages;
+using StackAttack.Game.Rules;
 using static StackAttack.Game.Api.Tests.Integration.RoomTestHost;
 
 namespace StackAttack.Game.Api.Tests.Integration;
@@ -133,6 +134,57 @@ public class RoomDropTests
         await host.AdvanceAsync(HoldTime, room);
 
         Assert.Equal(1, room.Snapshot.SeatOf(Player(1)));
+    }
+
+    [Fact]
+    public async Task Late_notice_of_a_replaced_connection_does_not_end_the_hold()
+    {
+        await using var host = new RoomTestHost();
+        var room = await host.OpenRoomAsync(playerCount: 3, joined: 2);
+        var replaced = new FakeConnection(Player(1));
+        host.Connections.Register(replaced); // stalls before telling the room
+        await host.DropAsync(await host.ConnectAsync(Player(1)));
+
+        await host.NotifyConnectedAsync(replaced);
+        await host.AdvanceAsync(HoldTime, room);
+
+        Assert.Null(room.Snapshot.SeatOf(Player(1)));
+    }
+
+    [Fact]
+    public async Task Player_offline_when_the_match_ends_gets_the_hold_time_from_then()
+    {
+        await using var host = new RoomTestHost();
+        var room = await host.OpenRoomAsync(playerCount: 2, joined: 2);
+        await host.ConnectAsync(Player(2));
+        await room.StartMatchAsync(new Random(1));
+        await host.DropAsync(await host.ConnectAsync(Player(1)));
+        await host.AdvanceAsync(HoldTime * 2, room);
+
+        Assert.IsType<ApplyResult.Accepted>(await room.ApplyAsync(new Forfeit(2)));
+        await host.AdvanceAsync(HoldTime - OneSecond, room);
+        Assert.Equal(1, room.Snapshot.SeatOf(Player(1)));
+
+        await host.AdvanceAsync(OneSecond, room);
+        Assert.Null(room.Snapshot.SeatOf(Player(1)));
+        Assert.Equal(2, room.Snapshot.SeatOf(Player(2))); // connected, so not affected
+    }
+
+    [Fact]
+    public async Task Drop_after_the_match_frees_the_seat_like_before_it()
+    {
+        await using var host = new RoomTestHost();
+        var room = await host.OpenRoomAsync(playerCount: 2, joined: 2);
+        var connection = await host.ConnectAsync(Player(1));
+        await host.ConnectAsync(Player(2));
+        await room.StartMatchAsync(new Random(1));
+        await room.ApplyAsync(new Forfeit(2));
+
+        await host.DropAsync(connection);
+        await host.AdvanceAsync(HoldTime, room);
+
+        Assert.Null(room.Snapshot.SeatOf(Player(1)));
+        Assert.Null(host.Manager.FindRoom(Player(1)));
     }
 
     [Theory]

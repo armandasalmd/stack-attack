@@ -149,37 +149,33 @@ public sealed class GameSocketEndpoint(
         return registry.Remove(connection);
     }
 
-    private async Task NotifyConnectedAsync(WebSocketConnection connection, CancellationToken cancellationToken)
-    {
-        foreach (var handler in connectedHandlers)
-        {
-            try
-            {
-                await handler.OnConnectedAsync(connection, cancellationToken);
-            }
-            catch (Exception e)
-            {
-                // One failing handler must not stop the others.
-                logger.LogError(e, "Connected handler {Handler} failed for {ConnectionId}.", handler.GetType().Name, connection.Id);
-            }
-        }
-    }
+    private Task NotifyConnectedAsync(WebSocketConnection connection, CancellationToken cancellationToken) =>
+        NotifyAsync(connectedHandlers, connection, handler => handler.OnConnectedAsync(connection, cancellationToken));
 
-    private async Task NotifyDisconnectedAsync(WebSocketConnection connection)
+    private Task NotifyDisconnectedAsync(WebSocketConnection connection)
     {
         logger.LogInformation(
             "Player {PlayerId} disconnected from {ConnectionId} ({CloseCode}).",
             connection.Player.PlayerId, connection.Id, connection.CloseCode);
-        foreach (var handler in disconnectedHandlers)
+        return NotifyAsync(
+            disconnectedHandlers,
+            connection,
+            handler => handler.OnDisconnectedAsync(connection, connection.Player, connection.CloseCode, lifetime.ApplicationStopping));
+    }
+
+    private async Task NotifyAsync<T>(IEnumerable<T> handlers, WebSocketConnection connection, Func<T, ValueTask> notify)
+        where T : notnull
+    {
+        foreach (var handler in handlers)
         {
             try
             {
-                await handler.OnDisconnectedAsync(connection, connection.Player, connection.CloseCode, lifetime.ApplicationStopping);
+                await notify(handler);
             }
             catch (Exception e)
             {
-                // One failing handler must not stop the others from cleaning up.
-                logger.LogError(e, "Disconnected handler {Handler} failed for {ConnectionId}.", handler.GetType().Name, connection.Id);
+                // One failing handler must not stop the others.
+                logger.LogError(e, "{Handler} failed for connection {ConnectionId}.", handler.GetType().Name, connection.Id);
             }
         }
     }

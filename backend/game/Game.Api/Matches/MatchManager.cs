@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Collections.Immutable;
 using Microsoft.Extensions.Options;
 using StackAttack.Game.Api.Sockets;
+using StackAttack.Game.Rules;
 
 namespace StackAttack.Game.Api.Matches;
 
@@ -40,9 +41,6 @@ public sealed class MatchManager(
     IOptions<GameOptions> options,
     ILogger<MatchManager> logger) : IMatchManager, IHostedService
 {
-    private const int MinPlayers = 2;
-    private const int MaxPlayers = 5;
-
     private readonly ConcurrentDictionary<string, Room> _roomByCode = new();
     private readonly ConcurrentDictionary<PlayerIdentity, Room> _roomByPlayer = new();
 
@@ -52,8 +50,8 @@ public sealed class MatchManager(
 
     public async Task<JoinResult> CreateRoomAsync(PlayerIdentity player, int playerCount)
     {
-        ArgumentOutOfRangeException.ThrowIfLessThan(playerCount, MinPlayers);
-        ArgumentOutOfRangeException.ThrowIfGreaterThan(playerCount, MaxPlayers);
+        ArgumentOutOfRangeException.ThrowIfLessThan(playerCount, RulesFactory.MinPlayers);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(playerCount, RulesFactory.MaxPlayers);
 
         // Saves opening a room for nothing. The room's own check (Room.Join) is the one that is safe from races.
         if (_roomByPlayer.ContainsKey(player))
