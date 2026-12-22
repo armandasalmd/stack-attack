@@ -21,6 +21,7 @@ public class GameOptionsTests
         Assert.Equal(":8080", options.Addr);
         Assert.Equal("*", options.AllowedOrigin);
         Assert.Equal(TimeSpan.FromSeconds(10), options.IdentifyTimeout);
+        Assert.Equal(TimeSpan.FromSeconds(30), options.SeatHoldTime);
     }
 
     [Fact]
@@ -76,6 +77,24 @@ public class GameOptionsTests
         var error = Assert.Throws<OptionsValidationException>(() => Load(("GAME_IDENTIFY_TIMEOUT", timeout)));
 
         Assert.Contains("GAME_IDENTIFY_TIMEOUT", error.Message);
+    }
+
+    [Fact]
+    public void Seat_hold_time_comes_from_its_variable()
+    {
+        var options = Load(("GAME_SEAT_HOLD_TIME", "00:01:00"));
+
+        Assert.Equal(TimeSpan.FromMinutes(1), options.SeatHoldTime);
+    }
+
+    [Theory]
+    [InlineData("00:00:00")]
+    [InlineData("01:00:00")]
+    public void Seat_hold_time_out_of_range_fails_validation(string time)
+    {
+        var error = Assert.Throws<OptionsValidationException>(() => Load(("GAME_SEAT_HOLD_TIME", time)));
+
+        Assert.Contains("GAME_SEAT_HOLD_TIME", error.Message);
     }
 
     [Theory]

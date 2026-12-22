@@ -8,6 +8,7 @@ public sealed class GameSocketEndpoint(
     IPlayerIdentifier identifier,
     ConnectionRegistry registry,
     GameMessageDispatcher dispatcher,
+    IEnumerable<IConnectedHandler> connectedHandlers,
     IEnumerable<IDisconnectedHandler> disconnectedHandlers,
     IHostApplicationLifetime lifetime,
     IOptions<GameOptions> options,
@@ -127,6 +128,7 @@ public sealed class GameSocketEndpoint(
         logger.LogInformation("Player {PlayerId} connected as {ConnectionId}.", connection.Player.PlayerId, connection.Id);
         try
         {
+            await NotifyConnectedAsync(connection, cancellationToken);
             while (await connection.ReceiveAsync(cancellationToken) is { } message)
             {
                 await dispatcher.DispatchAsync(connection, message, cancellationToken);
@@ -145,6 +147,22 @@ public sealed class GameSocketEndpoint(
         }
 
         return registry.Remove(connection);
+    }
+
+    private async Task NotifyConnectedAsync(WebSocketConnection connection, CancellationToken cancellationToken)
+    {
+        foreach (var handler in connectedHandlers)
+        {
+            try
+            {
+                await handler.OnConnectedAsync(connection, cancellationToken);
+            }
+            catch (Exception e)
+            {
+                // One failing handler must not stop the others.
+                logger.LogError(e, "Connected handler {Handler} failed for {ConnectionId}.", handler.GetType().Name, connection.Id);
+            }
+        }
     }
 
     private async Task NotifyDisconnectedAsync(WebSocketConnection connection)

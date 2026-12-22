@@ -63,6 +63,26 @@ Decided. SignalR would give groups, reconnect and fallbacks for free, but it rep
 
 All three are records-only projects: if a type needs behaviour it belongs in the owning service.
 
+### 9. Rooms, seats and dropped connections (added 2026-12-22, issue #7)
+
+The owner settled these for Stage 1:
+
+| Situation | What happens |
+| --- | --- |
+| A connection drops before the match | The player keeps their seat for 30 seconds (`GAME_SEAT_HOLD_TIME`), then it is freed as if they had left. Each new drop starts the full time again. |
+| A connection drops during a match | The seat is always kept. Abandoned matches and turn timeouts are Stage 2. |
+| The room owner leaves before the match | The player in the lowest taken seat becomes the owner. |
+| The last player leaves | The room closes and its room code stops working. |
+| Room code | 6 random characters, not case-sensitive, without lookalikes (no `0`/`O`, no `1`/`I`/`L`). If an open room has the code, another is generated. |
+| A second room | A player is in at most one room; creating or joining another is refused. Joining the room they are already in succeeds and changes nothing. |
+
+How that maps onto the design above:
+
+- **The room is the actor**, from the moment it is created; its match is part of the same state. Joins, leaves, intents and expired timers all go through one inbox, so a seat can't be given out twice.
+- **Each room updates the shared player-to-room index itself**, when it seats a player or frees a seat. Adding to the index is atomic, which is what limits a player to one room.
+- **The store holds snapshots, not actors.** A room saves its whole immutable state after every change. The store also reserves room codes, because creating an entry fails if the code exists.
+- **After a match has finished**, players can leave and a dropped connection counts as "before the match" again. Otherwise the one-room limit would lock them in.
+
 ## Alternatives considered
 
 - **Azure Functions**: wrong fit for stateful realtime.

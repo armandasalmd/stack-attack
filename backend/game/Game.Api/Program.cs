@@ -4,6 +4,7 @@ using StackAttack.Core.Configuration;
 using StackAttack.Core.Health;
 using StackAttack.Core.Http;
 using StackAttack.Game.Api;
+using StackAttack.Game.Api.Matches;
 using StackAttack.Game.Api.Sockets;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -19,6 +20,7 @@ builder.WebHost.UseUrls(options.ListenUrl());
 builder.Services.AddOpenApi(o => o.OpenApiVersion = OpenApiSpecVersion.OpenApi3_1);
 builder.Services.AddServiceHealthChecks();
 builder.Services.AddGameSockets();
+builder.Services.AddMatches();
 
 var app = builder.Build();
 
