@@ -13,7 +13,7 @@
     "gen": "openapi-typescript ../../contracts/openapi/accounts.json -o src/gen/accounts.ts && openapi-typescript ../../contracts/openapi/game.json -o src/gen/game.ts"
   },
   "dependencies": {
-    "@base-ui/react": "^1.9.0",
+    "@base-ui/react": "^1.10.0",
     "@fontsource-variable/fredoka": "^5.3.1",
     "@tailwindcss/vite": "^4.3.5",
     "class-variance-authority": "^0.7.1",
@@ -29,18 +29,18 @@
     "zustand": "^5.1.0"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.10",
+    "@biomejs/biome": "2.6.11",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
-    "@types/node": "^26.6.6",
-    "@types/react": "^19.3.0",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.0",
-    "jsdom": "^31.0.1",
+    "jsdom": "^31.3.0",
     "mock-socket": "^9.3.1",
     "openapi-typescript": "7.13.0",
-    "typescript": "~7.0.2",
-    "vite": "^8.4.0",
+    "typescript": "~7.1.2",
+    "vite": "^8.4.4",
     "vitest": "^5.1.2"
   }
 }
