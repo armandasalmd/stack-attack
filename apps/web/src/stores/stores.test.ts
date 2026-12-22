@@ -8,6 +8,8 @@ afterEach(() => useConnectionStore.setState(useConnectionStore.getInitialState()
 it('starts disconnected, with nothing pending and no drawer open', () => {
   expect(useConnectionStore.getState()).toEqual({
     status: 'idle',
+    dialog: null,
+    retrying: false,
     lastCloseCode: null,
     roundTripMs: null,
   })
@@ -19,6 +21,8 @@ it('can be written from outside React', () => {
   useConnectionStore.setState({ status: 'connected', roundTripMs: 12 })
   expect(useConnectionStore.getState()).toEqual({
     status: 'connected',
+    dialog: null,
+    retrying: false,
     lastCloseCode: null,
     roundTripMs: 12,
   })

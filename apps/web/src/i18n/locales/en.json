@@ -20,5 +20,45 @@
     "ok": "Game service is up",
     "down": "Game service is unreachable",
     "checkAgain": "Check again"
+  },
+  "connection": {
+    "status": {
+      "idle": "Not connected",
+      "connecting": "Connecting",
+      "connected": "Connected",
+      "reconnecting": "Reconnecting",
+      "offline": "Offline"
+    },
+    "roundTrip": "{{ms}} ms",
+    "toast": {
+      "reconnecting": "Reconnecting…",
+      "reconnected": "Reconnected"
+    },
+    "offline": {
+      "message": "You're offline",
+      "reconnect": "Reconnect"
+    },
+    "lost": {
+      "title": "Connection lost",
+      "description": "We couldn't reach the game server.",
+      "stillLost": "Still can't connect",
+      "retry": "Retry",
+      "goHome": "Go home"
+    },
+    "clientError": {
+      "title": "Something went wrong",
+      "description": "Reload the page to continue.",
+      "reload": "Reload"
+    },
+    "outdated": {
+      "title": "A new version is available",
+      "description": "Reload the page to get it.",
+      "reload": "Reload"
+    },
+    "replaced": {
+      "title": "Playing in another tab",
+      "description": "You connected in another tab or on another device.",
+      "useHere": "Use here"
+    }
   }
 }

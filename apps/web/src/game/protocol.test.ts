@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
+import protocolSource from '../../../../backend/game/Game.Api/Sockets/GameProtocol.cs?raw'
 // The C# close codes as text: Tapper can't emit them (see GameCloseCode.cs), so protocol.ts copies them.
 import closeCodesSource from '../../../../backend/game/Game.Messages/GameCloseCode.cs?raw'
 // The Tapper output as text (Vite's ?raw import): its types don't exist at runtime.
 import generated from '../gen/game-messages/index.ts?raw'
-import { CLOSE_CODES, MESSAGE_TYPES, parseGameMessage } from './protocol'
+import { CLOSE_CODES, MESSAGE_TYPES, PROTOCOL_VERSION, parseGameMessage } from './protocol'
 
 /** Names of the generated types that extend GameMessage, e.g. "ServerHello". */
 function generatedMessageNames(): string[] {
@@ -44,6 +45,10 @@ describe('game protocol', () => {
     const expected = csharpCloseCodes()
     expect(Object.keys(expected).length).toBeGreaterThan(0)
     expect(CLOSE_CODES).toEqual(expected)
+  })
+
+  it('speaks the same protocol version as the server', () => {
+    expect(protocolSource).toContain(`public const int Version = ${PROTOCOL_VERSION};`)
   })
 
   it('rejects unknown types and malformed frames', () => {

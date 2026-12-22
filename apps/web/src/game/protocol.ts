@@ -5,8 +5,11 @@
 // this file adds it by hand. Two tests keep it honest:
 // - backend GameMessageTests: every discriminator is the record name in camelCase.
 // - protocol.test.ts: every generated message type has an entry in MESSAGE_TYPES below, and
-//   CLOSE_CODES matches the C# GameCloseCode enum.
+//   CLOSE_CODES and PROTOCOL_VERSION match the C# GameCloseCode enum and GameProtocol.Version.
 import type { Identify, Ping, ServerHello } from '@/gen/game-messages'
+
+/** The wire protocol version we speak. Copied from the C# GameProtocol.Version (tested, see above). */
+export const PROTOCOL_VERSION = 1
 
 /** Discriminator value → generated message type. Add a line for each new message record. */
 interface MessageTypes {

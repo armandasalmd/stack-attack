@@ -1,14 +1,23 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
+import { FakeGameServer } from './game/fake-game-server'
+
+let server: FakeGameServer
 
 function renderAt(path: string) {
   window.history.pushState(null, '', path)
   render(<App />)
 }
 
-beforeEach(() => vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true })))
-afterEach(() => vi.unstubAllGlobals())
+beforeEach(() => {
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true }))
+  server = new FakeGameServer('ws://localhost:8080/ws', { mockGlobal: true })
+})
+afterEach(() => {
+  server.stop()
+  vi.unstubAllGlobals()
+})
 
 describe('routes', () => {
   it('/play shows the home page with the game service status', async () => {

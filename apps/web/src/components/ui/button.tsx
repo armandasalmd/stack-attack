@@ -8,7 +8,7 @@ import { cn } from '@/lib/utils'
 // Add new shared components next to it in src/components/ui/.
 // Exported so a <Link> can look like a button.
 export const buttonVariants = cva(
-  'inline-flex items-center justify-center rounded-lg text-sm font-semibold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50',
+  'inline-flex items-center justify-center rounded-lg text-sm font-semibold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring data-disabled:pointer-events-none data-disabled:opacity-50',
   {
     variants: {
       variant: {
