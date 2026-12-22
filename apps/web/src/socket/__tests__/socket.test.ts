@@ -49,7 +49,7 @@ afterEach(() => {
 })
 
 describe('handshake', () => {
-  it('Should send identify first, with the Guest ID, and be connected after ServerHello', async () => {
+  it('should send identify first, with the Guest ID, and be connected after ServerHello', async () => {
     client.start()
     expect(state().status).toBe('connecting')
     await settle()
@@ -62,7 +62,7 @@ describe('handshake', () => {
     expect(state().status).toBe('connected')
   })
 
-  it('Should not be connected before ServerHello, and retry when it never comes', async () => {
+  it('should not be connected before ServerHello, and retry when it never comes', async () => {
     server.mode = 'silent'
     client.start()
     await vi.advanceTimersByTimeAsync(9_900)
@@ -76,7 +76,7 @@ describe('handshake', () => {
     expect(server.openConnections).toBe(1)
   })
 
-  it('Should measure the round-trip time, again and again', async () => {
+  it('should measure the round-trip time, again and again', async () => {
     await connect()
     const roundTrip = state().roundTripMs
     expect(roundTrip).toBeGreaterThanOrEqual(FAKE_LATENCY_MS)
@@ -90,7 +90,7 @@ describe('handshake', () => {
 })
 
 describe('automatic retries', () => {
-  it('Should wait 1, 3, 3 and 3 seconds, then give up', async () => {
+  it('should wait 1, 3, 3 and 3 seconds, then give up', async () => {
     await connect()
     server.mode = 'down'
     server.closeAll(1006)
@@ -112,7 +112,7 @@ describe('automatic retries', () => {
   })
 
   it.each([1006, CLOSE_CODES.goingAway, CLOSE_CODES.internalError])(
-    'Should reconnect after %i',
+    'should reconnect after %i',
     async (code) => {
       await connect()
       server.closeAll(code)
@@ -122,7 +122,7 @@ describe('automatic retries', () => {
     },
   )
 
-  it('Should have all four retries again after a recovery', async () => {
+  it('should have all four retries again after a recovery', async () => {
     await connect()
     server.mode = 'down'
     server.closeAll(1006)
@@ -136,7 +136,7 @@ describe('automatic retries', () => {
     expect(server.attempts - before).toBe(4)
   })
 
-  it('Should also retry when the first connection fails', async () => {
+  it('should also retry when the first connection fails', async () => {
     server.mode = 'down'
     client.start()
     await settle()
@@ -145,7 +145,7 @@ describe('automatic retries', () => {
 })
 
 describe('offline', () => {
-  it('Should make one attempt on retry, keeping the modal on failure and closing it on success', async () => {
+  it('should make one attempt on retry, keeping the modal on failure and closing it on success', async () => {
     await connect()
     await loseConnection()
     const before = server.attempts
@@ -163,7 +163,7 @@ describe('offline', () => {
     expect(state()).toMatchObject({ status: 'connected', dialog: null, retrying: false })
   })
 
-  it('Should close the modal on continueOffline, and not bring it back after a failed attempt', async () => {
+  it('should close the modal on continueOffline, and not bring it back after a failed attempt', async () => {
     await connect()
     await loseConnection()
     client.continueOffline()
@@ -175,7 +175,7 @@ describe('offline', () => {
   })
 
   it.each(['modal', 'offline state'])(
-    'Should try once on "online" and when the tab becomes visible (%s)',
+    'should try once on "online" and when the tab becomes visible (%s)',
     async (shown) => {
       await connect()
       await loseConnection()
@@ -205,7 +205,7 @@ describe('close codes that must not reconnect', () => {
     [CLOSE_CODES.messageTooBig, 'clientError'],
     [CLOSE_CODES.unsupportedProtocol, 'outdated'],
     [CLOSE_CODES.replaced, 'replaced'],
-  ])('Should answer %i with the %s modal', async (code, dialog) => {
+  ])('should answer %i with the %s modal', async (code, dialog) => {
     const logError = vi.spyOn(console, 'error').mockImplementation(() => {})
     await connect()
     server.closeAll(code)
@@ -219,7 +219,7 @@ describe('close codes that must not reconnect', () => {
     expect(server.attempts).toBe(1)
   })
 
-  it('Should do nothing after 1000', async () => {
+  it('should do nothing after 1000', async () => {
     await connect()
     server.closeAll(CLOSE_CODES.normal)
     await vi.advanceTimersByTimeAsync(60_000)
@@ -227,7 +227,7 @@ describe('close codes that must not reconnect', () => {
     expect(server.attempts).toBe(1)
   })
 
-  it('Should take the connection back after being replaced', async () => {
+  it('should take the connection back after being replaced', async () => {
     await connect()
     server.closeAll(CLOSE_CODES.replaced)
     await settle()
@@ -238,7 +238,7 @@ describe('close codes that must not reconnect', () => {
 })
 
 describe('stop', () => {
-  it('Should close the socket and cancel a planned retry', async () => {
+  it('should close the socket and cancel a planned retry', async () => {
     await connect()
     client.stop()
     await settle()
@@ -253,7 +253,7 @@ describe('stop', () => {
     expect(server.attempts).toBe(2)
   })
 
-  it('Should survive stop and start in a row, as React StrictMode does', async () => {
+  it('should survive stop and start in a row, as React StrictMode does', async () => {
     client.start()
     client.stop()
     client.start()

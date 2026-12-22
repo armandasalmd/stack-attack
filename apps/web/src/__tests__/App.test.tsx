@@ -20,24 +20,24 @@ afterEach(() => {
 })
 
 describe('routes', () => {
-  it('Should show the home page with the game service status on /play', async () => {
+  it('should show the home page with the game service status on /play', async () => {
     renderAt('/play')
     expect(screen.getByRole('heading', { name: 'Stack Attack' })).toBeTruthy()
     expect(await screen.findByText('Game service is up')).toBeTruthy()
   })
 
-  it('Should redirect / to /play', async () => {
+  it('should redirect / to /play', async () => {
     renderAt('/')
     expect(window.location.pathname).toBe('/play')
     expect(await screen.findByText('Game service is up')).toBeTruthy()
   })
 
-  it('Should show the room with its code on /r/:code', () => {
+  it('should show the room with its code on /r/:code', () => {
     renderAt('/r/abc123')
     expect(screen.getByRole('heading', { name: 'Room abc123' })).toBeTruthy()
   })
 
-  it('Should show "not found" with a link home on any other path', async () => {
+  it('should show "not found" with a link home on any other path', async () => {
     renderAt('/nope/nothing')
     expect(screen.getByRole('heading', { name: 'Page not found' })).toBeTruthy()
     fireEvent.click(screen.getByRole('link', { name: 'Go home' }))

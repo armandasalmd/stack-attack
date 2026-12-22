@@ -2,7 +2,7 @@ import { act, render, screen } from '@testing-library/react'
 import { expect, it } from 'vitest'
 import { Toaster, toastManager } from '../toast'
 
-it('Should show a toast raised from outside React, and update it by id', async () => {
+it('should show a toast raised from outside React, and update it by id', async () => {
   render(<Toaster />)
 
   act(() => {

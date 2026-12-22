@@ -42,13 +42,13 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-it('Should connect on an app route and show the state in the dev badge', async () => {
+it('should connect on an app route and show the state in the dev badge', async () => {
   await openApp()
   expect(server.openConnections).toBe(1)
   expect(screen.getByText(/^Connected · \d+ ms$/)).toBeTruthy()
 })
 
-it('Should open no socket on a route outside the app layout, and close it on the way out', async () => {
+it('should open no socket on a route outside the app layout, and close it on the way out', async () => {
   await openApp('/nope/nothing')
   expect(server.attempts).toBe(0)
 
@@ -66,7 +66,7 @@ it('Should open no socket on a route outside the app layout, and close it on the
   expect(server.openConnections).toBe(0)
 })
 
-it('Should show "Reconnecting…" while retrying, then "Reconnected"', async () => {
+it('should show "Reconnecting…" while retrying, then "Reconnected"', async () => {
   await openApp('/r/abc123')
   await closeWith(1006)
   expect(screen.getByText('Reconnecting…')).toBeTruthy()
@@ -79,7 +79,7 @@ it('Should show "Reconnecting…" while retrying, then "Reconnected"', async () 
   expect(screen.queryByText('Reconnected')).toBeNull()
 })
 
-it('Should keep the "Connection lost" modal when Retry fails and close it when it succeeds', async () => {
+it('should keep the "Connection lost" modal when Retry fails and close it when it succeeds', async () => {
   await openApp()
   await loseConnection()
   expect(screen.getByRole('alertdialog', { name: 'Connection lost' })).toBeTruthy()
@@ -101,7 +101,7 @@ it('Should keep the "Connection lost" modal when Retry fails and close it when i
   expect(server.openConnections).toBe(1)
 })
 
-it('Should go to /play with an offline banner on "Go home", and reconnect from the banner', async () => {
+it('should go to /play with an offline banner on "Go home", and reconnect from the banner', async () => {
   await openApp('/r/abc123')
   await loseConnection()
   click('Go home')
@@ -122,7 +122,7 @@ it.each([
   [CLOSE_CODES.messageTooBig, 'Something went wrong', 'Reload'],
   [CLOSE_CODES.unsupportedProtocol, 'A new version is available', 'Reload'],
   [CLOSE_CODES.replaced, 'Playing in another tab', 'Use here'],
-])('Should answer close code %i with "%s" and a "%s" button', async (code, title, button) => {
+])('should answer close code %i with "%s" and a "%s" button', async (code, title, button) => {
   vi.spyOn(console, 'error').mockImplementation(() => {})
   await openApp()
   await closeWith(code)
@@ -131,7 +131,7 @@ it.each([
   expect(screen.queryByText('Reconnecting…')).toBeNull()
 })
 
-it('Should reconnect on "Use here"', async () => {
+it('should reconnect on "Use here"', async () => {
   await openApp()
   await closeWith(CLOSE_CODES.replaced)
   click('Use here')

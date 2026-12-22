@@ -24,34 +24,34 @@ function csharpCloseCodes(): Record<string, number> {
 }
 
 describe('game protocol', () => {
-  it('Should map every generated message record to its discriminator', () => {
+  it('should map every generated message record to its discriminator', () => {
     const expected = generatedMessageNames().map(camelCase)
     expect(expected.length).toBeGreaterThan(0)
     expect([...MESSAGE_TYPES].sort()).toEqual(expected.sort())
   })
 
-  it('Should parse known messages and narrow them by type', () => {
+  it('should parse known messages and narrow them by type', () => {
     const msg = parseGameMessage('{"type":"ping","sentAt":42}')
     expect(msg?.type).toBe('ping')
     if (msg?.type === 'ping') expect(msg.sentAt).toBe(42)
   })
 
-  it('Should parse identify', () => {
+  it('should parse identify', () => {
     const msg = parseGameMessage('{"type":"identify","protocolVersion":1,"guestId":"g"}')
     expect(msg?.type).toBe('identify')
   })
 
-  it('Should list the same close codes as the server', () => {
+  it('should list the same close codes as the server', () => {
     const expected = csharpCloseCodes()
     expect(Object.keys(expected).length).toBeGreaterThan(0)
     expect(CLOSE_CODES).toEqual(expected)
   })
 
-  it('Should speak the same protocol version as the server', () => {
+  it('should speak the same protocol version as the server', () => {
     expect(protocolSource).toContain(`public const int Version = ${PROTOCOL_VERSION};`)
   })
 
-  it('Should reject unknown types and malformed frames', () => {
+  it('should reject unknown types and malformed frames', () => {
     expect(parseGameMessage('{"type":"nope"}')).toBeUndefined()
     expect(parseGameMessage('not json')).toBeUndefined()
     expect(parseGameMessage('null')).toBeUndefined()

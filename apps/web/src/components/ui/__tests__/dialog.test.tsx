@@ -10,7 +10,7 @@ import {
   DialogTrigger,
 } from '../dialog'
 
-it('Should open from its trigger, be labelled by its title and close', async () => {
+it('should open from its trigger, be labelled by its title and close', async () => {
   render(
     <Dialog>
       <DialogTrigger render={<Button />}>Open</DialogTrigger>

@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 beforeEach(() => localStorage.clear())
 afterEach(() => vi.resetModules())
 
-it('Should create a UUID once and keep it across a reload', async () => {
+it('should create a UUID once and keep it across a reload', async () => {
   const { getGuestId } = await import('../guest-id')
   const id = getGuestId()
   expect(id).toMatch(/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/)
