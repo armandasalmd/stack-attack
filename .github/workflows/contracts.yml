@@ -52,7 +52,7 @@ jobs:
           node-version: '24.x'
           cache: pnpm
           cache-dependency-path: apps/web/pnpm-lock.yaml
-      - uses: arduino/setup-task@v2
+      - uses: arduino/setup-task@v3
         with:
           version: 3.55.0
           repo-token: ${{ secrets.GITHUB_TOKEN }}
