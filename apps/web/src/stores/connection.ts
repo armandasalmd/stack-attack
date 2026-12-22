@@ -24,15 +24,15 @@ interface ConnectionState {
   dialog: ConnectionDialog | null
   /** Whether a single attempt is running while `offline`. */
   retrying: boolean
-  /** `CloseEvent.code` of the last close (see CLOSE_CODES in src/game/protocol.ts); null if there was none. */
+  /** `CloseEvent.code` of the last close (see CLOSE_CODES in src/socket/protocol.ts); null if there was none. */
   lastCloseCode: number | null
   /** Latest `Ping` round-trip time in milliseconds. */
   roundTripMs: number | null
 }
 
 /**
- * State of the one app-wide game socket. Written by the socket client (src/game/socket.ts) from outside React with
- * `useConnectionStore.setState(...)`; components only read it.
+ * State of the one app-wide game socket. Written by the socket client (src/socket/socket.ts) from
+ * outside React with `useConnectionStore.setState(...)`; components only read it.
  */
 export const useConnectionStore = create<ConnectionState>()(
   devtools(

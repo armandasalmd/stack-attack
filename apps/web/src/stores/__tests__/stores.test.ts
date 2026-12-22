@@ -1,11 +1,11 @@
 import { afterEach, expect, it } from 'vitest'
-import { useConnectionStore } from './connection'
-import { useGameStore } from './game'
-import { useUiStore } from './ui'
+import { useConnectionStore } from '../connection'
+import { useGameStore } from '../game'
+import { useUiStore } from '../ui'
 
 afterEach(() => useConnectionStore.setState(useConnectionStore.getInitialState(), true))
 
-it('starts disconnected, with nothing pending and no drawer open', () => {
+it('Should start disconnected, with nothing pending and no drawer open', () => {
   expect(useConnectionStore.getState()).toEqual({
     status: 'idle',
     dialog: null,
@@ -17,7 +17,7 @@ it('starts disconnected, with nothing pending and no drawer open', () => {
   expect(useUiStore.getState()).toEqual({ openDrawer: null })
 })
 
-it('can be written from outside React', () => {
+it('Should be writable from outside React', () => {
   useConnectionStore.setState({ status: 'connected', roundTripMs: 12 })
   expect(useConnectionStore.getState()).toEqual({
     status: 'connected',

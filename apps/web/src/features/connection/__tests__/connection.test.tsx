@@ -1,8 +1,8 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import App from '@/App'
-import { FakeGameServer } from '@/game/fake-game-server'
-import { CLOSE_CODES } from '@/game/protocol'
+import { FakeGameServer } from '@/socket/__tests__/fake-game-server'
+import { CLOSE_CODES } from '@/socket/protocol'
 
 // The whole app against a fake game service: what the player sees when the connection drops.
 
@@ -42,13 +42,13 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-it('connects on an app route and shows the state in the dev badge', async () => {
+it('Should connect on an app route and show the state in the dev badge', async () => {
   await openApp()
   expect(server.openConnections).toBe(1)
   expect(screen.getByText(/^Connected · \d+ ms$/)).toBeTruthy()
 })
 
-it('opens no socket on a route outside the app layout, and closes it on the way out', async () => {
+it('Should open no socket on a route outside the app layout, and close it on the way out', async () => {
   await openApp('/nope/nothing')
   expect(server.attempts).toBe(0)
 
@@ -66,7 +66,7 @@ it('opens no socket on a route outside the app layout, and closes it on the way 
   expect(server.openConnections).toBe(0)
 })
 
-it('shows "Reconnecting…" while retrying, then "Reconnected"', async () => {
+it('Should show "Reconnecting…" while retrying, then "Reconnected"', async () => {
   await openApp('/r/abc123')
   await closeWith(1006)
   expect(screen.getByText('Reconnecting…')).toBeTruthy()
@@ -79,7 +79,7 @@ it('shows "Reconnecting…" while retrying, then "Reconnected"', async () => {
   expect(screen.queryByText('Reconnected')).toBeNull()
 })
 
-it('"Connection lost": Retry keeps the modal on failure and closes it on success', async () => {
+it('Should keep the "Connection lost" modal when Retry fails and close it when it succeeds', async () => {
   await openApp()
   await loseConnection()
   expect(screen.getByRole('alertdialog', { name: 'Connection lost' })).toBeTruthy()
@@ -101,7 +101,7 @@ it('"Connection lost": Retry keeps the modal on failure and closes it on success
   expect(server.openConnections).toBe(1)
 })
 
-it('"Go home" leads to /play with an offline banner, whose Reconnect button reconnects', async () => {
+it('Should go to /play with an offline banner on "Go home", and reconnect from the banner', async () => {
   await openApp('/r/abc123')
   await loseConnection()
   click('Go home')
@@ -122,7 +122,7 @@ it.each([
   [CLOSE_CODES.messageTooBig, 'Something went wrong', 'Reload'],
   [CLOSE_CODES.unsupportedProtocol, 'A new version is available', 'Reload'],
   [CLOSE_CODES.replaced, 'Playing in another tab', 'Use here'],
-])('close code %i shows "%s" with a "%s" button', async (code, title, button) => {
+])('Should answer close code %i with "%s" and a "%s" button', async (code, title, button) => {
   vi.spyOn(console, 'error').mockImplementation(() => {})
   await openApp()
   await closeWith(code)
@@ -131,7 +131,7 @@ it.each([
   expect(screen.queryByText('Reconnecting…')).toBeNull()
 })
 
-it('"Use here" reconnects', async () => {
+it('Should reconnect on "Use here"', async () => {
   await openApp()
   await closeWith(CLOSE_CODES.replaced)
   click('Use here')

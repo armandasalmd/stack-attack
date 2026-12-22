@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
-import { checkGameHealth, type HealthState } from '@/game/health'
 import { cn } from '@/lib/utils'
+import { checkGameHealth, type HealthState } from '@/socket/health'
 
 const STATUS_STYLES: Record<HealthState, string> = {
   checking: 'text-foreground/80',

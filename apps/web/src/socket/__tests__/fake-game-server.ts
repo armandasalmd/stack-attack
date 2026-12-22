@@ -1,5 +1,5 @@
 import { WebSocket as MockWebSocket, Server } from 'mock-socket'
-import { type GameMessage, PROTOCOL_VERSION, parseGameMessage } from './protocol'
+import { type GameMessage, PROTOCOL_VERSION, parseGameMessage } from '../protocol'
 
 /** How long the fake server takes to echo a ping. */
 export const FAKE_LATENCY_MS = 40

@@ -6,7 +6,7 @@ namespace StackAttack.Game.Messages;
 /// <remarks>
 /// Not marked for Tapper on purpose: it would emit a TS <c>enum</c>, which the web app's
 /// <c>erasableSyntaxOnly</c> setting forbids, and its union style keeps the names but drops the numbers.
-/// <c>apps/web/src/game/protocol.ts</c> lists the codes instead, and <c>protocol.test.ts</c> checks them
+/// <c>apps/web/src/socket/protocol.ts</c> lists the codes instead, and <c>protocol.test.ts</c> checks them
 /// against this file. Keep one member per line as <c>Name = 1234,</c> so that test can read it.
 /// </remarks>
 public enum GameCloseCode

@@ -32,7 +32,7 @@ Boundaries and contracts:
 
 - **Tokens**: Firebase ID tokens are standard JWTs. Game and accounts each verify them locally (signature via Google's public keys, issuer, audience, expiry); nobody calls Firebase or accounts per request. Browsers can't set headers on a WebSocket, so the client sends the token as its first message and the game service closes the socket if it is missing or invalid. In Stages 1–2 there is no auth, only a local guest ID, behind a small "identify the player" interface in the game service so the swap is small.
 - **FE ↔ .NET REST**: code-first. Request/response DTOs are plain C# records with DataAnnotations (validated by minimal APIs, `AddValidation()`). `Microsoft.AspNetCore.OpenApi` writes `contracts/openapi/<service>.json` (OpenAPI 3.1) at build time under `task gen`; the file is committed. openapi-typescript generates TS types from it into `apps/web/src/gen/<service>.ts`; `apps/web/src/api/` gives them short names.
-- **FE ↔ game**: raw WebSockets with `System.Text.Json`. Messages are C# records in `backend/game/Game.Messages` (records only, no logic). Tapper (ADR 0005) generates TS types into `apps/web/src/gen/game-messages/`; generated files are committed. Tapper emits no `type` union, so `apps/web/src/game/protocol.ts` maps each discriminator to its generated type by hand (tests on both sides keep it complete).
+- **FE ↔ game**: raw WebSockets with `System.Text.Json`. Messages are C# records in `backend/game/Game.Messages` (records only, no logic). Tapper (ADR 0005) generates TS types into `apps/web/src/gen/game-messages/`; generated files are committed. Tapper emits no `type` union, so `apps/web/src/socket/protocol.ts` maps each discriminator to its generated type by hand (tests on both sides keep it complete).
 - **Service ↔ service**: plain HTTP REST. The called service owns a `<Name>.Client` project holding its DTO records and a small typed `HttpClient` wrapper; callers reference it. No client code generation. Only accounts has one today (`Accounts.Client`); there is no `Game.Client` because nothing calls game over HTTP.
 - **Async events** (Stage 4): C# records in a records-only project shared by publisher and consumers, decided in an ADR then.
 - API docs are served with **Scalar** at `/scalar` on each service. Spectral lints the documents (`contracts/.spectral.yaml`) and `oasdiff breaking` fails a PR that breaks one, in the `contracts` workflow.
@@ -57,6 +57,7 @@ docs/adr/              architecture decision records
 docs/agents/           config for the agent skills (issue tracker, labels, domain docs)
 scripts/               repo scripts (e.g. setup-cloud.sh)
 .claude/skills/        Matt Pocock's skills, committed
+.claude/rules/         rules scoped to matching files (Claude Code loads them; others follow the pointers in CLAUDE.md)
 GLOSSARY.md            domain language
 Taskfile.yml           root task runner (task gen / up / test)
 ```
@@ -127,7 +128,7 @@ Config is environment variables; copy `.env.example` to `.env`. Per-project rule
 
 A change to anything that crosses a boundary is one PR:
 
-1. Edit the C# record: a REST DTO in `<Name>.Client` (or the endpoint in `<Name>.Api`), or a WebSocket message in `Game.Messages` (a new message also gets a `[JsonDerivedType]` line and a line in `apps/web/src/game/protocol.ts`).
+1. Edit the C# record: a REST DTO in `<Name>.Client` (or the endpoint in `<Name>.Api`), or a WebSocket message in `Game.Messages` (a new message also gets a `[JsonDerivedType]` line and a line in `apps/web/src/socket/protocol.ts`).
 2. Run `task gen`: builds the backend with OpenAPI emission on (`contracts/openapi/*.json`), runs Tapper (`apps/web/src/gen/game-messages/`) and openapi-typescript (`apps/web/src/gen/*.ts`). Never edit generated files.
 3. Update every consumer (web app, other services' calls through `<Name>.Client`) until `task build` and `task test` pass.
 4. Commit the records, generated files and consumers together. CI runs `task gen:check`, Spectral and `oasdiff breaking`; a breaking REST change needs a new endpoint or version, not an edit.

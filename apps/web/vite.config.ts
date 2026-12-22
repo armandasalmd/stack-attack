@@ -8,6 +8,12 @@ import { defineConfig } from 'vite'
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   resolve: { alias: { '@': path.resolve(import.meta.dirname, './src') } },
-  server: { host: true, port: 5173 },
-  test: { environment: 'jsdom', setupFiles: './src/test-setup.ts' },
+  server: {
+    host: true,
+    port: 5173,
+    // protocol.test.ts reads C# files as text. Without this, Vitest refuses to load one that changed
+    // since the test was last cached ("Denied ID").
+    fs: { allow: ['.', '../../backend/game/Game.Api/Sockets', '../../backend/game/Game.Messages'] },
+  },
+  test: { environment: 'jsdom', setupFiles: './src/__tests__/test-setup.ts' },
 })

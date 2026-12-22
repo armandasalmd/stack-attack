@@ -3,7 +3,7 @@ import { Outlet } from 'react-router'
 import { ConnectionBadge } from './features/connection/ConnectionBadge'
 import { ConnectionDialogs } from './features/connection/ConnectionDialogs'
 import { OfflineBanner } from './features/connection/OfflineBanner'
-import { gameSocket } from './game/socket'
+import { gameSocket } from './socket/socket'
 
 /**
  * Wraps every route that needs the game service and owns the one app-wide socket: because it stays

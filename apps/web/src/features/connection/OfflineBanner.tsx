@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
-import { gameSocket } from '@/game/socket'
+import { gameSocket } from '@/socket/socket'
 import { useConnectionStore } from '@/stores/connection'
 
 /** Shown after the player chose to go on without a connection. */

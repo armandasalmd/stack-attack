@@ -49,7 +49,7 @@ We will use `<BrowserRouter>` and `<Routes>`, without loaders or actions, becaus
 
 ### WebSocket client: hand-written
 
-We will write the client ourselves in `src/game/`, with no library (#32):
+We will write the client ourselves in `src/socket/`, with no library (#32):
 
 - It sends `Identify` as the first message and waits for `ServerHello`.
 - After an unexpected close it retries after 1, 3, 3 and 3 seconds, showing a "Reconnecting…" toast.
@@ -69,7 +69,7 @@ We will write the client ourselves in `src/game/`, with no library (#32):
 | Folder | Holds |
 | --- | --- |
 | `src/features/lobby`, `src/features/match` | Screens and their components |
-| `src/game/` | Protocol, socket client, Guest ID |
+| `src/socket/` | Protocol, socket client, Guest ID |
 | `src/stores/` | Zustand stores |
 | `src/components/ui/` | Base UI wrappers and shared components |
 | `src/i18n/` | i18n setup and strings |

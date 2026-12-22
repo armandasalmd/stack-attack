@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { AlertDialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
-import { gameSocket } from '@/game/socket'
+import { gameSocket } from '@/socket/socket'
 import { type ConnectionDialog, useConnectionStore } from '@/stores/connection'
 
 /** The modal for a connection that won't come back by itself. Only its buttons close it. */
