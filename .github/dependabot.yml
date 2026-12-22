@@ -10,6 +10,7 @@ updates:
       npm-minor-and-patch:
         update-types: [minor, patch]
 
+  # Dependabot's image has no .NET 11 SDK; it installs the one named in backend/global.json.
   - package-ecosystem: nuget
     directory: /backend
     schedule:
