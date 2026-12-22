@@ -1,5 +1,6 @@
-# Weekly dependency updates (ADR 0009). Minor and patch bumps share one PR per ecosystem; a major
-# bump matches no group, so it gets its own PR.
+# Weekly dependency updates (ADR 0009). Every bump, majors included, joins one PR per ecosystem:
+# at most three at a time (web, backend, GitHub Actions). If a major breaks a group PR, comment
+# `@dependabot ignore <dependency> major version` on it and upgrade that one by hand.
 version: 2
 updates:
   - package-ecosystem: npm
@@ -7,8 +8,8 @@ updates:
     schedule:
       interval: weekly
     groups:
-      npm-minor-and-patch:
-        update-types: [minor, patch]
+      web:
+        patterns: ['*']
 
   # Dependabot's image has no .NET 11 SDK; it installs the one named in backend/global.json.
   - package-ecosystem: nuget
@@ -16,13 +17,13 @@ updates:
     schedule:
       interval: weekly
     groups:
-      nuget-minor-and-patch:
-        update-types: [minor, patch]
+      backend:
+        patterns: ['*']
 
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
     groups:
-      actions-minor-and-patch:
-        update-types: [minor, patch]
+      actions:
+        patterns: ['*']
