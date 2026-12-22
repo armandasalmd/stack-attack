@@ -2,6 +2,7 @@ using System.Net.WebSockets;
 using System.Text;
 using System.Text.Json;
 using Microsoft.AspNetCore.Mvc.Testing;
+using StackAttack.Game.Api.Sockets;
 using StackAttack.Game.Messages;
 
 namespace StackAttack.Game.Api.Tests.Integration;
@@ -16,7 +17,6 @@ public sealed class GameSocket : IAsyncDisposable
     public const string GuestA = "0b6f2a59-6d3e-4f53-9a4c-2f1a4f7f9c11";
     public const string GuestB = "7d0c1f3e-2b8a-4c55-8e0f-93a1b6d4e2aa";
 
-    private static readonly JsonSerializerOptions Web = new(JsonSerializerDefaults.Web);
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(10);
 
     private readonly WebSocket _socket;
@@ -44,7 +44,7 @@ public sealed class GameSocket : IAsyncDisposable
         return (socket, Assert.IsType<ServerHello>(await socket.ReceiveAsync()));
     }
 
-    public Task SendAsync(GameMessage message) => SendTextAsync(JsonSerializer.Serialize(message, Web));
+    public Task SendAsync(GameMessage message) => SendTextAsync(JsonSerializer.Serialize(message, GameProtocol.Json));
 
     public async Task SendTextAsync(string text)
     {
@@ -53,11 +53,27 @@ public sealed class GameSocket : IAsyncDisposable
     }
 
     /// <summary>The next game message; fails the test if the server closes the socket instead.</summary>
-    public async Task<GameMessage> ReceiveAsync()
+    public async Task<GameMessage> ReceiveAsync() =>
+        JsonSerializer.Deserialize<GameMessage>(await ReceiveTextAsync(), GameProtocol.Json)!;
+
+    /// <summary>The next game message, which must be a <typeparamref name="T"/>.</summary>
+    public async Task<T> ReceiveAsync<T>() where T : GameMessage => Assert.IsType<T>(await ReceiveAsync());
+
+    /// <summary>Like <see cref="ReceiveAsync()"/>, but the JSON as it was sent.</summary>
+    public async Task<string> ReceiveTextAsync()
     {
         var (type, text) = await ReceiveFrameAsync();
         Assert.True(type == WebSocketMessageType.Text, $"Expected a message, but the server closed with {_socket.CloseStatus}.");
-        return JsonSerializer.Deserialize<GameMessage>(text, Web)!;
+        return text;
+    }
+
+    /// <summary>
+    /// Fails if the server has sent anything that was not received yet: the answer to a ping must be next in line.
+    /// </summary>
+    public async Task AssertNothingSentAsync()
+    {
+        await SendAsync(new Ping(SentAt: 1));
+        Assert.Equal(new Ping(1), await ReceiveAsync());
     }
 
     /// <summary>Waits for the server's close frame, skipping any messages before it, and returns its code.</summary>

@@ -4,9 +4,41 @@
 // `task gen`), but Tapper does not emit the "type" discriminator that System.Text.Json writes, so
 // this file adds it by hand. Two tests keep it honest:
 // - backend GameMessageTests: every discriminator is the record name in camelCase.
-// - protocol.test.ts: every generated message type has an entry in MESSAGE_TYPES below, and
+// - protocol.test.ts: every generated message type has an entry in MESSAGE_TYPES below, every
+//   generated match event has one in MATCH_EVENT_TYPES, and
 //   CLOSE_CODES and PROTOCOL_VERSION match the C# GameCloseCode enum and GameProtocol.Version.
-import type { Identify, Ping, ServerHello } from '@/gen/game-messages'
+import type {
+  BlindCardFlipped,
+  CardsDrawn,
+  CardsPlayed,
+  CardsSwapped,
+  ConfirmSwap,
+  CreateRoom,
+  EndTurn,
+  FlipBlindCard,
+  Forfeit,
+  Identify,
+  IntentRejected,
+  JoinRoom,
+  LeaveRoom,
+  MatchEnded,
+  MatchFinished,
+  MatchView,
+  PickUp,
+  Ping,
+  PlayCards,
+  PlayerFinished,
+  PlayerForfeited,
+  PlayStarted,
+  RoomLeft,
+  RoomState,
+  ServerHello,
+  SetReady,
+  StackBurned,
+  StackPickedUp,
+  SwapCards,
+  SwapConfirmed,
+} from '@/gen/game-messages'
 
 /** The wire protocol version we speak. Copied from the C# GameProtocol.Version (tested, see above). */
 export const PROTOCOL_VERSION = 1
@@ -16,7 +48,46 @@ interface MessageTypes {
   identify: Identify
   serverHello: ServerHello
   ping: Ping
+  createRoom: CreateRoom
+  joinRoom: JoinRoom
+  leaveRoom: LeaveRoom
+  setReady: SetReady
+  swapCards: SwapCards
+  confirmSwap: ConfirmSwap
+  playCards: PlayCards
+  flipBlindCard: FlipBlindCard
+  endTurn: EndTurn
+  pickUp: PickUp
+  forfeit: Forfeit
+  intentRejected: IntentRejected
+  roomState: RoomState
+  roomLeft: RoomLeft
+  // The generated events have no `type` either, so swap in the union below.
+  matchView: Omit<MatchView, 'events'> & { events: MatchEvent[] }
+  matchFinished: MatchFinished
 }
+
+/** Discriminator value → generated event type. Add a line for each new match event record. */
+interface MatchEventTypes {
+  playStarted: PlayStarted
+  cardsSwapped: CardsSwapped
+  swapConfirmed: SwapConfirmed
+  blindCardFlipped: BlindCardFlipped
+  cardsPlayed: CardsPlayed
+  stackBurned: StackBurned
+  stackPickedUp: StackPickedUp
+  cardsDrawn: CardsDrawn
+  playerFinished: PlayerFinished
+  playerForfeited: PlayerForfeited
+  matchEnded: MatchEnded
+}
+
+type MatchEventType = keyof MatchEventTypes
+
+/** Something that happened in the match, narrowed by `type` like a message. */
+export type MatchEvent = {
+  [K in MatchEventType]: { type: K } & MatchEventTypes[K]
+}[MatchEventType]
 
 export type GameMessageType = keyof MessageTypes
 
@@ -26,10 +97,47 @@ export type GameMessage = {
 }[GameMessageType]
 
 // A Record over GameMessageType: the compiler fails if a key is missing or unknown.
-const KNOWN: Record<GameMessageType, true> = { identify: true, serverHello: true, ping: true }
+const KNOWN: Record<GameMessageType, true> = {
+  identify: true,
+  serverHello: true,
+  ping: true,
+  createRoom: true,
+  joinRoom: true,
+  leaveRoom: true,
+  setReady: true,
+  swapCards: true,
+  confirmSwap: true,
+  playCards: true,
+  flipBlindCard: true,
+  endTurn: true,
+  pickUp: true,
+  forfeit: true,
+  intentRejected: true,
+  roomState: true,
+  roomLeft: true,
+  matchView: true,
+  matchFinished: true,
+}
+
+const KNOWN_EVENTS: Record<MatchEventType, true> = {
+  playStarted: true,
+  cardsSwapped: true,
+  swapConfirmed: true,
+  blindCardFlipped: true,
+  cardsPlayed: true,
+  stackBurned: true,
+  stackPickedUp: true,
+  cardsDrawn: true,
+  playerFinished: true,
+  playerForfeited: true,
+  matchEnded: true,
+}
 
 /** Every discriminator value the web app understands. */
 export const MESSAGE_TYPES = Object.keys(KNOWN) as GameMessageType[]
+
+/** Every discriminator value of an event in a match view. */
+export const MATCH_EVENT_TYPES = Object.keys(KNOWN_EVENTS) as MatchEventType[]
 
 /** Parses one socket frame; undefined when it is not JSON or its `type` is unknown. */
 export function parseGameMessage(data: string): GameMessage | undefined {

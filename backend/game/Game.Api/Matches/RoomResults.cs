@@ -29,10 +29,11 @@ public enum LeaveResult
     MatchRunning,
 }
 
-public enum StartMatchResult
+public enum SetReadyResult
 {
-    Started,
-    RoomNotFull,
-    AlreadyStarted,
-    RoomClosed,
+    Done,
+    NotInRoom,
+
+    /// <summary>The room's match has started, or is already over: there is nothing left to be ready for.</summary>
+    MatchStarted,
 }

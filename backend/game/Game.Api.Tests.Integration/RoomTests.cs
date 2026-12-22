@@ -66,7 +66,7 @@ public class RoomTests
     {
         await using var host = new RoomTestHost();
         var room = await host.OpenRoomAsync(playerCount: 2, joined: 2);
-        Assert.Equal(StartMatchResult.Started, await room.StartMatchAsync(new Random(1)));
+        await StartMatchAsync(room);
 
         AssertRefused(JoinRefusal.MatchStarted, await host.Manager.JoinRoomAsync(Player(3), room.Code));
         AssertJoined(await host.Manager.JoinRoomAsync(Player(2), room.Code), seat: 2);
@@ -128,7 +128,7 @@ public class RoomTests
         AssertRefused(JoinRefusal.UnknownCode, await host.Manager.JoinRoomAsync(Player(2), room.Code));
         Assert.Null(await host.Store.GetAsync(room.Code));
         await room.Completion.WaitAsync(Timeout);
-        Assert.Equal(StartMatchResult.RoomClosed, await room.StartMatchAsync(new Random(1)));
+        Assert.Equal(SetReadyResult.NotInRoom, await room.SetReadyAsync(Player(1), isReady: true));
 
         // The code is free again, and the closed room doesn't get in the way of the new one.
         var reopened = await host.OpenRoomAsync(playerCount: 2, joined: 2);
@@ -213,7 +213,7 @@ public class RoomTests
         var waiting = await host.OpenRoomAsync(playerCount: 3);
         var match = AssertJoined(await host.Manager.CreateRoomAsync(Player(2), 2), seat: 1);
         await host.Manager.JoinRoomAsync(Player(3), match.Code);
-        await match.StartMatchAsync(new Random(1));
+        await StartMatchAsync(match);
         Assert.False(waiting.Completion.IsCompleted);
 
         await host.Manager.StopAsync(CancellationToken.None).WaitAsync(Timeout);

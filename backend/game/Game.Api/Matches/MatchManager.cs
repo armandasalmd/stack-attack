@@ -36,6 +36,7 @@ public interface IMatchManager
 public sealed class MatchManager(
     IMatchStore store,
     IRoomCodeGenerator codes,
+    IMatchSeedGenerator seeds,
     ConnectionRegistry connections,
     TimeProvider time,
     IOptions<GameOptions> options,
@@ -66,7 +67,7 @@ public sealed class MatchManager(
         }
         while (!await store.TryCreateAsync(empty)); // the code is taken: try another
 
-        var room = new Room(empty, _roomByPlayer, connections, store, time, options.Value.SeatHoldTime, Forget, logger);
+        var room = new Room(empty, _roomByPlayer, connections, store, seeds, time, options.Value.SeatHoldTime, Forget, logger);
 
         // The creator's join goes into the inbox before anyone else can find the room, so they always get seat 1.
         // If it is refused, the room is still empty after its first piece of work, so it closes itself.

@@ -2,6 +2,23 @@
 /* eslint-disable */
 /* tslint:disable */
 
+/** Transpiled from StackAttack.Game.Messages.Rank */
+export type Rank = "two" | "three" | "four" | "five" | "six" | "seven" | "eight" | "nine" | "ten" | "jack" | "queen" | "king" | "ace";
+
+/** Transpiled from StackAttack.Game.Messages.Suit */
+export type Suit = "clubs" | "diamonds" | "hearts" | "spades";
+
+/** Transpiled from StackAttack.Game.Messages.Card */
+export type Card = {
+    /** Transpiled from StackAttack.Game.Messages.Rank */
+    rank: Rank;
+    /** Transpiled from StackAttack.Game.Messages.Suit */
+    suit: Suit;
+}
+
+/** Transpiled from StackAttack.Game.Messages.CardSource */
+export type CardSource = "hand" | "faceUp";
+
 /** Transpiled from StackAttack.Game.Messages.GameMessage */
 export type GameMessage = {
 }
@@ -26,5 +43,290 @@ export type ServerHello = {
 export type Ping = {
     /** Transpiled from long */
     sentAt: number;
+} & GameMessage;
+
+/** Transpiled from StackAttack.Game.Messages.Intent */
+export type Intent = {
+    /** Transpiled from string */
+    requestId: string;
+} & GameMessage;
+
+/** Transpiled from StackAttack.Game.Messages.CreateRoom */
+export type CreateRoom = {
+    /** Transpiled from int */
+    playerCount: number;
+} & Intent;
+
+/** Transpiled from StackAttack.Game.Messages.JoinRoom */
+export type JoinRoom = {
+    /** Transpiled from string */
+    roomCode: string;
+} & Intent;
+
+/** Transpiled from StackAttack.Game.Messages.LeaveRoom */
+export type LeaveRoom = {
+} & Intent;
+
+/** Transpiled from StackAttack.Game.Messages.SetReady */
+export type SetReady = {
+    /** Transpiled from bool */
+    isReady: boolean;
+} & Intent;
+
+/** Transpiled from StackAttack.Game.Messages.SwapCards */
+export type SwapCards = {
+    /** Transpiled from StackAttack.Game.Messages.Card */
+    handCard: Card;
+    /** Transpiled from StackAttack.Game.Messages.Card */
+    faceUpCard: Card;
+} & Intent;
+
+/** Transpiled from StackAttack.Game.Messages.ConfirmSwap */
+export type ConfirmSwap = {
+} & Intent;
+
+/** Transpiled from StackAttack.Game.Messages.PlayCards */
+export type PlayCards = {
+    /** Transpiled from StackAttack.Game.Messages.CardSource */
+    source: CardSource;
+    /** Transpiled from System.Collections.Generic.IReadOnlyList<StackAttack.Game.Messages.Card> */
+    cards: Card[];
+} & Intent;
+
+/** Transpiled from StackAttack.Game.Messages.FlipBlindCard */
+export type FlipBlindCard = {
+    /** Transpiled from int */
+    index: number;
+} & Intent;
+
+/** Transpiled from StackAttack.Game.Messages.EndTurn */
+export type EndTurn = {
+} & Intent;
+
+/** Transpiled from StackAttack.Game.Messages.PickUp */
+export type PickUp = {
+} & Intent;
+
+/** Transpiled from StackAttack.Game.Messages.Forfeit */
+export type Forfeit = {
+} & Intent;
+
+/** Transpiled from StackAttack.Game.Messages.IntentRejected */
+export type IntentRejected = {
+    /** Transpiled from string */
+    requestId: string;
+    /** Transpiled from StackAttack.Game.Messages.RejectionReason */
+    reason: RejectionReason;
+} & GameMessage;
+
+/** Transpiled from StackAttack.Game.Messages.RejectionReason */
+export type RejectionReason = "invalidPlayerCount" | "unknownCode" | "roomFull" | "matchStarted" | "alreadyInAnotherRoom" | "notInRoom" | "matchRunning" | "matchNotStarted" | "matchOver" | "wrongPhase" | "unknownSeat" | "notYourTurn" | "alreadyFinished" | "alreadyConfirmed" | "noCards" | "duplicateCards" | "mixedRanks" | "cardNotInHand" | "cardNotFaceUp" | "mustPlayFromHand" | "mustPlayFaceUpFirst" | "mustFlipBlindCard" | "noSuchBlindCard" | "tooLow" | "pairsOnlyOnEmptyStack" | "cannotPassOnEmptyStack" | "cannotPickUpDuringExtraPlay" | "noExtraPlayToEnd";
+
+/** Transpiled from StackAttack.Game.Messages.MatchView */
+export type MatchView = {
+    /** Transpiled from int */
+    yourSeat: number;
+    /** Transpiled from StackAttack.Game.Messages.MatchPhase */
+    phase: MatchPhase;
+    /** Transpiled from System.Collections.Generic.IReadOnlyList<StackAttack.Game.Messages.Card> */
+    hand: Card[];
+    /** Transpiled from System.Collections.Generic.IReadOnlyList<StackAttack.Game.Messages.SeatView> */
+    seats: SeatView[];
+    /** Transpiled from System.Collections.Generic.IReadOnlyList<StackAttack.Game.Messages.Card> */
+    stack: Card[];
+    /** Transpiled from int */
+    drawPileCount: number;
+    /** Transpiled from int */
+    burnedCount: number;
+    /** Transpiled from StackAttack.Game.Messages.ExtraPlay */
+    extraPlay: ExtraPlay;
+    /** Transpiled from StackAttack.Game.Messages.LegalMoves */
+    legalMoves: LegalMoves;
+    /** Transpiled from System.Collections.Generic.IReadOnlyList<StackAttack.Game.Messages.MatchEvent> */
+    events: MatchEvent[];
+    /** Transpiled from int */
+    currentSeat?: number;
+} & GameMessage;
+
+/** Transpiled from StackAttack.Game.Messages.MatchPhase */
+export type MatchPhase = "swapping" | "playing" | "finished";
+
+/** Transpiled from StackAttack.Game.Messages.ExtraPlay */
+export type ExtraPlay = "none" | "optional" | "required";
+
+/** Transpiled from StackAttack.Game.Messages.SeatView */
+export type SeatView = {
+    /** Transpiled from int */
+    seat: number;
+    /** Transpiled from int */
+    handCount: number;
+    /** Transpiled from System.Collections.Generic.IReadOnlyList<StackAttack.Game.Messages.Card> */
+    faceUp: Card[];
+    /** Transpiled from int */
+    blindCount: number;
+    /** Transpiled from bool */
+    swapConfirmed: boolean;
+    /** Transpiled from int */
+    place?: number;
+}
+
+/** Transpiled from StackAttack.Game.Messages.LegalMoves */
+export type LegalMoves = {
+    /** Transpiled from System.Collections.Generic.IReadOnlyList<StackAttack.Game.Messages.LegalSwap> */
+    swaps: LegalSwap[];
+    /** Transpiled from bool */
+    canConfirmSwap: boolean;
+    /** Transpiled from System.Collections.Generic.IReadOnlyList<StackAttack.Game.Messages.LegalPlay> */
+    plays: LegalPlay[];
+    /** Transpiled from System.Collections.Generic.IReadOnlyList<int> */
+    blindCardIndexes: number[];
+    /** Transpiled from bool */
+    canEndTurn: boolean;
+    /** Transpiled from bool */
+    canPickUp: boolean;
+    /** Transpiled from bool */
+    canForfeit: boolean;
+}
+
+/** Transpiled from StackAttack.Game.Messages.LegalSwap */
+export type LegalSwap = {
+    /** Transpiled from StackAttack.Game.Messages.Card */
+    handCard: Card;
+    /** Transpiled from StackAttack.Game.Messages.Card */
+    faceUpCard: Card;
+}
+
+/** Transpiled from StackAttack.Game.Messages.LegalPlay */
+export type LegalPlay = {
+    /** Transpiled from StackAttack.Game.Messages.CardSource */
+    source: CardSource;
+    /** Transpiled from System.Collections.Generic.IReadOnlyList<StackAttack.Game.Messages.Card> */
+    cards: Card[];
+}
+
+/** Transpiled from StackAttack.Game.Messages.MatchFinished */
+export type MatchFinished = {
+    /** Transpiled from System.Collections.Generic.IReadOnlyList<StackAttack.Game.Messages.PlayerPlace> */
+    places: PlayerPlace[];
+    /** Transpiled from int */
+    loserSeat: number;
+} & GameMessage;
+
+/** Transpiled from StackAttack.Game.Messages.PlayerPlace */
+export type PlayerPlace = {
+    /** Transpiled from int */
+    seat: number;
+    /** Transpiled from int */
+    place?: number;
+}
+
+/** Transpiled from StackAttack.Game.Messages.MatchEvent */
+export type MatchEvent = {
+}
+
+/** Transpiled from StackAttack.Game.Messages.PlayStarted */
+export type PlayStarted = {
+    /** Transpiled from int */
+    firstSeat: number;
+} & MatchEvent;
+
+/** Transpiled from StackAttack.Game.Messages.CardsSwapped */
+export type CardsSwapped = {
+    /** Transpiled from int */
+    seat: number;
+    /** Transpiled from StackAttack.Game.Messages.Card */
+    newFaceUpCard: Card;
+} & MatchEvent;
+
+/** Transpiled from StackAttack.Game.Messages.SwapConfirmed */
+export type SwapConfirmed = {
+    /** Transpiled from int */
+    seat: number;
+} & MatchEvent;
+
+/** Transpiled from StackAttack.Game.Messages.BlindCardFlipped */
+export type BlindCardFlipped = {
+    /** Transpiled from int */
+    seat: number;
+    /** Transpiled from StackAttack.Game.Messages.Card */
+    card: Card;
+} & MatchEvent;
+
+/** Transpiled from StackAttack.Game.Messages.CardsPlayed */
+export type CardsPlayed = {
+    /** Transpiled from int */
+    seat: number;
+    /** Transpiled from System.Collections.Generic.IReadOnlyList<StackAttack.Game.Messages.Card> */
+    cards: Card[];
+} & MatchEvent;
+
+/** Transpiled from StackAttack.Game.Messages.StackBurned */
+export type StackBurned = {
+    /** Transpiled from int */
+    seat: number;
+    /** Transpiled from int */
+    count: number;
+} & MatchEvent;
+
+/** Transpiled from StackAttack.Game.Messages.StackPickedUp */
+export type StackPickedUp = {
+    /** Transpiled from int */
+    seat: number;
+    /** Transpiled from int */
+    count: number;
+} & MatchEvent;
+
+/** Transpiled from StackAttack.Game.Messages.CardsDrawn */
+export type CardsDrawn = {
+    /** Transpiled from int */
+    seat: number;
+    /** Transpiled from int */
+    count: number;
+} & MatchEvent;
+
+/** Transpiled from StackAttack.Game.Messages.PlayerFinished */
+export type PlayerFinished = {
+    /** Transpiled from int */
+    seat: number;
+    /** Transpiled from int */
+    place: number;
+} & MatchEvent;
+
+/** Transpiled from StackAttack.Game.Messages.PlayerForfeited */
+export type PlayerForfeited = {
+    /** Transpiled from int */
+    seat: number;
+} & MatchEvent;
+
+/** Transpiled from StackAttack.Game.Messages.MatchEnded */
+export type MatchEnded = {
+    /** Transpiled from int */
+    loserSeat: number;
+} & MatchEvent;
+
+/** Transpiled from StackAttack.Game.Messages.RoomState */
+export type RoomState = {
+    /** Transpiled from string */
+    roomCode: string;
+    /** Transpiled from int */
+    ownerSeat: number;
+    /** Transpiled from int */
+    yourSeat: number;
+    /** Transpiled from System.Collections.Generic.IReadOnlyList<StackAttack.Game.Messages.RoomSeat> */
+    seats: RoomSeat[];
+} & GameMessage;
+
+/** Transpiled from StackAttack.Game.Messages.RoomSeat */
+export type RoomSeat = {
+    /** Transpiled from int */
+    seat: number;
+    /** Transpiled from bool */
+    isTaken: boolean;
+    /** Transpiled from bool */
+    isReady: boolean;
+}
+
+/** Transpiled from StackAttack.Game.Messages.RoomLeft */
+export type RoomLeft = {
 } & GameMessage;
 

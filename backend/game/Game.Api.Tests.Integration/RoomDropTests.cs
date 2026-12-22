@@ -7,6 +7,7 @@ using StackAttack.Game.Api.Matches;
 using StackAttack.Game.Api.Sockets;
 using StackAttack.Game.Messages;
 using StackAttack.Game.Rules;
+using Forfeit = StackAttack.Game.Rules.Forfeit;
 using static StackAttack.Game.Api.Tests.Integration.RoomTestHost;
 
 namespace StackAttack.Game.Api.Tests.Integration;
@@ -157,7 +158,7 @@ public class RoomDropTests
         await using var host = new RoomTestHost();
         var room = await host.OpenRoomAsync(playerCount: 2, joined: 2);
         await host.ConnectAsync(Player(2));
-        await room.StartMatchAsync(new Random(1));
+        await StartMatchAsync(room);
         await host.DropAsync(await host.ConnectAsync(Player(1)));
         await host.AdvanceAsync(HoldTime * 2, room);
 
@@ -177,7 +178,7 @@ public class RoomDropTests
         var room = await host.OpenRoomAsync(playerCount: 2, joined: 2);
         var connection = await host.ConnectAsync(Player(1));
         await host.ConnectAsync(Player(2));
-        await room.StartMatchAsync(new Random(1));
+        await StartMatchAsync(room);
         await room.ApplyAsync(new Forfeit(2));
 
         await host.DropAsync(connection);
@@ -200,7 +201,7 @@ public class RoomDropTests
             await host.DropAsync(connection);
         }
 
-        Assert.Equal(StartMatchResult.Started, await room.StartMatchAsync(new Random(1)));
+        await StartMatchAsync(room);
         if (!dropBeforeTheStart)
         {
             await host.DropAsync(connection);
@@ -210,6 +211,22 @@ public class RoomDropTests
 
         Assert.Equal(1, room.Snapshot.SeatOf(Player(1)));
         Assert.Same(room, host.Manager.FindRoom(Player(1)));
+    }
+
+    [Fact]
+    public async Task Dropping_before_the_match_makes_the_player_not_ready()
+    {
+        await using var host = new RoomTestHost();
+        var room = await host.OpenRoomAsync(playerCount: 2, joined: 2);
+        var other = await host.ConnectAsync(Player(2));
+        var connection = await host.ConnectAsync(Player(1));
+        await room.SetReadyAsync(Player(1), isReady: true);
+
+        await host.DropAsync(connection);
+
+        Assert.False(Assert.IsType<RoomState>(other.Sent.Last()).Seats[0].IsReady);
+        await room.SetReadyAsync(Player(2), isReady: true);
+        Assert.Null(room.Snapshot.Match); // doesn't start without player 1
     }
 
     // The same rule through the real host: sockets, dependency injection and shutdown.
