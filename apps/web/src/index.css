@@ -1,30 +1,40 @@
 @import "tailwindcss";
+/* Self-hosted: Vite copies the .woff2 files into dist/. Variable weight, 300 to 700. */
+@import "@fontsource-variable/fredoka";
 
-/* Design tokens (semantic names). Change colours here, not in components. */
+/*
+ * Design tokens (semantic names). Change colours here, not in components.
+ * The palette comes from assets/logo/stack-attack-logo-full.svg: brown #421814, yellow #fbc531,
+ * cream #fee7bc and red #c52820. Text colours have at least 4.5:1 contrast on the background.
+ */
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.97 0 0);
-  --border: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --success: oklch(0.527 0.154 150);
-  --danger: oklch(0.577 0.245 27);
+  --background: #fff6e3;
+  --foreground: #421814;
+  --primary: #fbc531;
+  --primary-foreground: #421814;
+  --muted: #fee7bc;
+  --border: #e4bf8d;
+  --ring: #421814;
+  --success: #1f6b3a;
+  --danger: #c52820;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: oklch(0.145 0 0);
-    --foreground: oklch(0.985 0 0);
-    --primary: oklch(0.922 0 0);
-    --primary-foreground: oklch(0.205 0 0);
-    --muted: oklch(0.269 0 0);
-    --border: oklch(1 0 0 / 15%);
-    --ring: oklch(0.556 0 0);
-    --success: oklch(0.72 0.17 150);
-    --danger: oklch(0.704 0.191 22);
+    --background: #2a0f0c;
+    --foreground: #fee7bc;
+    --primary: #fbc531;
+    --primary-foreground: #421814;
+    --muted: #421814;
+    --border: #6b3a30;
+    --ring: #fbc531;
+    --success: #7dd68f;
+    --danger: #ff8a7a;
   }
+}
+
+@theme {
+  --font-sans: "Fredoka Variable", ui-sans-serif, system-ui, sans-serif;
 }
 
 @theme inline {
@@ -41,6 +51,13 @@
 
 @layer base {
   body {
+    /* Lets a dialog backdrop cover the whole page in iOS 26+ Safari (see ui/dialog.tsx). */
+    position: relative;
     @apply min-h-dvh bg-background font-sans text-foreground;
+  }
+
+  /* Own stacking context, so portalled popups always sit above the page whatever its z-indexes. */
+  #root {
+    isolation: isolate;
   }
 }

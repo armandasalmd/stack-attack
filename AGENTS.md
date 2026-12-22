@@ -114,7 +114,7 @@ Run from the repo root (task is installed by `scripts/setup-cloud.sh`).
 | `task gen` / `task gen:check` | Regenerate OpenAPI and TS types from the C# DTOs and messages; check nothing generated is stale (also `gen:openapi`, `gen:messages`, `gen:ts`) |
 | `bash scripts/setup-cloud.sh` | Install/verify the toolchain (cloud sessions, or a fresh Linux box) |
 
-Config is environment variables; copy `.env.example` to `.env`. Per-project rules: `backend/game/CLAUDE.md`, `backend/accounts/CLAUDE.md`, `backend/core/CLAUDE.md`.
+Config is environment variables; copy `.env.example` to `.env`. Per-project rules: `apps/web/CLAUDE.md`, `backend/game/CLAUDE.md`, `backend/accounts/CLAUDE.md`, `backend/core/CLAUDE.md`.
 
 ## Workflow
 

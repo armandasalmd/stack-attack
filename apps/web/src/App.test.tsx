@@ -1,29 +1,38 @@
-import { render, screen } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
-import { checkGameHealth } from './health'
 
+function renderAt(path: string) {
+  window.history.pushState(null, '', path)
+  render(<App />)
+}
+
+beforeEach(() => vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true })))
 afterEach(() => vi.unstubAllGlobals())
 
-describe('checkGameHealth', () => {
-  it('is ok when /healthz answers 200', async () => {
-    const f = vi.fn().mockResolvedValue({ ok: true })
-    expect(await checkGameHealth('http://x', f as unknown as typeof fetch)).toBe('ok')
-    expect(f).toHaveBeenCalledWith('http://x/healthz')
+describe('routes', () => {
+  it('/play shows the home page with the game service status', async () => {
+    renderAt('/play')
+    expect(screen.getByRole('heading', { name: 'Stack Attack' })).toBeTruthy()
+    expect(await screen.findByText('Game service is up')).toBeTruthy()
   })
 
-  it('is down on a non-200 or a network error', async () => {
-    const bad = vi.fn().mockResolvedValue({ ok: false })
-    expect(await checkGameHealth('http://x', bad as unknown as typeof fetch)).toBe('down')
-    const boom = vi.fn().mockRejectedValue(new Error('offline'))
-    expect(await checkGameHealth('http://x', boom as unknown as typeof fetch)).toBe('down')
+  it('/ redirects to /play', async () => {
+    renderAt('/')
+    expect(window.location.pathname).toBe('/play')
+    expect(await screen.findByText('Game service is up')).toBeTruthy()
   })
-})
 
-describe('App', () => {
-  it('shows the game service status', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true }))
-    render(<App />)
+  it('/r/:code shows the room with its code', () => {
+    renderAt('/r/abc123')
+    expect(screen.getByRole('heading', { name: 'Room abc123' })).toBeTruthy()
+  })
+
+  it('any other path shows "not found" with a link home', async () => {
+    renderAt('/nope/nothing')
+    expect(screen.getByRole('heading', { name: 'Page not found' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('link', { name: 'Go home' }))
+    expect(window.location.pathname).toBe('/play')
     expect(await screen.findByText('Game service is up')).toBeTruthy()
   })
 })

@@ -1,46 +1,23 @@
-import { useEffect, useState } from 'react'
-import { Button } from '@/components/ui/button'
-import { cn } from '@/lib/utils'
-import { checkGameHealth, type HealthState } from './health'
-
-const LABELS: Record<HealthState, string> = {
-  checking: 'Checking game service…',
-  ok: 'Game service is up',
-  down: 'Game service is unreachable',
-}
-
-const STATUS_STYLES: Record<HealthState, string> = {
-  checking: 'text-foreground/60',
-  ok: 'text-success',
-  down: 'text-danger',
-}
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
+import { AppLayout } from './AppLayout'
+import { Toaster } from './components/ui/toast'
+import { HomePage } from './features/lobby/HomePage'
+import { RoomPage } from './features/lobby/RoomPage'
+import { NotFoundPage } from './NotFoundPage'
 
 export default function App() {
-  const [health, setHealth] = useState<HealthState>('checking')
-
-  const refresh = () => {
-    setHealth('checking')
-    void checkGameHealth().then(setHealth)
-  }
-
-  // biome-ignore lint/correctness/useExhaustiveDependencies: run the first check once on mount
-  useEffect(() => {
-    refresh()
-  }, [])
-
   return (
-    <main className="mx-auto grid min-h-dvh max-w-md place-content-center gap-4 p-6 text-center">
-      <h1 className="text-3xl font-bold">Stack Attack</h1>
-      <p className="text-foreground/70">A multiplayer card game. Nothing playable yet.</p>
-      <p
-        role="status"
-        className={cn('rounded-full border border-current px-4 py-2', STATUS_STYLES[health])}
-      >
-        {LABELS[health]}
-      </p>
-      <Button variant="outline" onClick={refresh}>
-        Check again
-      </Button>
-    </main>
+    <BrowserRouter>
+      <Routes>
+        {/* Until the landing page takes `/`. */}
+        <Route path="/" element={<Navigate to="/play" replace />} />
+        <Route element={<AppLayout />}>
+          <Route path="/play" element={<HomePage />} />
+          <Route path="/r/:code" element={<RoomPage />} />
+        </Route>
+        <Route path="*" element={<NotFoundPage />} />
+      </Routes>
+      <Toaster />
+    </BrowserRouter>
   )
 }

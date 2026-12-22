@@ -6,8 +6,9 @@ import { cn } from '@/lib/utils'
 // Base UI supplies behaviour and accessibility (focus, disabled, keyboard);
 // Tailwind classes supply the look. We own this file, so edit it freely.
 // Add new shared components next to it in src/components/ui/.
-const buttonVariants = cva(
-  'inline-flex items-center justify-center rounded-lg text-sm font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50',
+// Exported so a <Link> can look like a button.
+export const buttonVariants = cva(
+  'inline-flex items-center justify-center rounded-lg text-sm font-semibold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50',
   {
     variants: {
       variant: {
