@@ -1,4 +1,4 @@
-# 6. Put .NET under backend/; share a plumbing-only Core; give each service Api, Client (when called) and Tests.Integration projects
+# 6. Put .NET under backend/; share a plumbing-only Core; give each service Api, Client (when called) and Api.Tests.Integration projects
 
 - **Status**: Accepted
 - **Date**: 2026-12-13
@@ -13,7 +13,8 @@ The owner's earlier project, `helix-api`, used a shared `Core` library plus one 
 
 - **All .NET code lives under `backend/`**, as clients live under `apps/`, so the repo root holds only what spans both (contracts, infra, docs, scripts, the Taskfile, `.github/`). Inside it: `core/`, one folder per service (`game/`, `accounts/`, later `progression/`), `StackAttack.slnx` and `Directory.Build.props`. There is no `services/` level: under `backend/` it would only lengthen paths.
 - **One shared library, `backend/core/StackAttack.Core`, for plumbing only.** It contains options loading and validation (`ServiceOptions`, `AddServiceOptions<T>()`), health checks (`AddServiceHealthChecks()` / `MapServiceHealthChecks()`, see the update below) and `UseAllowedOrigin`. Later it gets Firebase JWT verification and an authenticated-user abstraction (Stage 3) and telemetry defaults (Stage 5). It never contains domain models, game rules, request/response DTOs, WebSocket messages or entities.
-- **Each service folder has the same shape**: `<Name>.Api` (the host, references Core), `<Name>.Tests.Integration` (`WebApplicationFactory` tests), and service-specific projects (game: `Game.Messages`, `Game.Rules`, `Game.Rules.Tests`).
+- **Each service folder has the same shape**: `<Name>.Api` (the host, references Core), `<Name>.Api.Tests.Integration` (`WebApplicationFactory` tests), and service-specific projects (game: `Game.Messages`, `Game.Rules`, `Game.Rules.Tests.Unit`).
+- **Test projects say what they test and how**: `<project under test>.Tests.<Unit|Integration>`. `Unit` projects call one library directly, with no host and no I/O. `Integration` projects boot `<Name>.Api` in memory with `WebApplicationFactory`. (Amended 2026-12-22: these were `Game.Rules.Tests`, `Game.Tests.Integration` and `Accounts.Tests.Integration`, whose first segment meant the project in one name and the service in the other.)
 - **`<Name>.Client` only where another service calls the service.** Today that is `Accounts.Client` (DTO records, `IAccountsClient`, `AddAccountsClient(baseAddress)`), which `Accounts.Api` also references so server and callers share the DTOs. There is no `Game.Client`: the browser talks to game over WebSocket, and nothing calls it over HTTP. A Client references only `Microsoft.Extensions.Http`, never Core, so callers do not pull in server plumbing.
 - **References stay one-way.** `Game.Rules` and `Game.Messages` reference nothing; only `Game.*` references `Game.Rules`.
 - **One `backend/Directory.Build.props`** sets `net11.0`, nullable, implicit usings, warnings as errors and the `StackAttack.<Project>` root namespace. Folder, csproj and assembly names keep the plain project name (`Accounts.Api.dll`).

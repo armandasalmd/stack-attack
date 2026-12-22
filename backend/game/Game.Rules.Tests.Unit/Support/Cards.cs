@@ -1,4 +1,4 @@
-namespace StackAttack.Game.Rules.Tests.Support;
+namespace StackAttack.Game.Rules.Tests.Unit.Support;
 
 /// <summary>
 /// Short card notation for tests only ("7H", "10D", "QS", "AC"). The engine itself has no string

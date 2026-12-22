@@ -3,7 +3,7 @@ using Microsoft.Extensions.Options;
 using StackAttack.Core.Configuration;
 using StackAttack.Game.Api;
 
-namespace StackAttack.Game.Tests.Integration;
+namespace StackAttack.Game.Api.Tests.Integration;
 
 public class GameOptionsTests
 {

@@ -3,7 +3,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using StackAttack.Game.Messages;
 
-namespace StackAttack.Game.Tests.Integration;
+namespace StackAttack.Game.Api.Tests.Integration;
 
 // Pins the WebSocket wire format. Tapper generates a TS type per record but not the "type"
 // discriminator, so the web app maps discriminators to types by hand (apps/web/src/game/protocol.ts).

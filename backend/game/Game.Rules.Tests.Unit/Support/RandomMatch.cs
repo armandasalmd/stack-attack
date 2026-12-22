@@ -1,4 +1,4 @@
-namespace StackAttack.Game.Rules.Tests.Support;
+namespace StackAttack.Game.Rules.Tests.Unit.Support;
 
 /// <summary>Plays whole matches with seeded random players, for the contract and simulation tests.</summary>
 public static class RandomMatch

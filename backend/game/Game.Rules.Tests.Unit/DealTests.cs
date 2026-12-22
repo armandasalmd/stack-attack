@@ -1,4 +1,4 @@
-namespace StackAttack.Game.Rules.Tests;
+namespace StackAttack.Game.Rules.Tests.Unit;
 
 public class DealTests
 {

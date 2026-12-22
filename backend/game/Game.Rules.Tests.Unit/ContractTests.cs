@@ -1,4 +1,4 @@
-namespace StackAttack.Game.Rules.Tests;
+namespace StackAttack.Game.Rules.Tests.Unit;
 
 /// <summary>
 /// The contract between LegalMoves and Apply (ADR 0008), for every combination of

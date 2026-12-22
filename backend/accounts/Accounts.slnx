@@ -4,5 +4,5 @@
   </Folder>
   <Project Path="Accounts.Api/Accounts.Api.csproj" />
   <Project Path="Accounts.Client/Accounts.Client.csproj" />
-  <Project Path="Accounts.Tests.Integration/Accounts.Tests.Integration.csproj" />
+  <Project Path="Accounts.Api.Tests.Integration/Accounts.Api.Tests.Integration.csproj" />
 </Solution>

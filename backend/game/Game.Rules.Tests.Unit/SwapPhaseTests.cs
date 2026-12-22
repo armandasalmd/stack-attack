@@ -1,6 +1,6 @@
-using static StackAttack.Game.Rules.Tests.Support.Given;
+using static StackAttack.Game.Rules.Tests.Unit.Support.Given;
 
-namespace StackAttack.Game.Rules.Tests;
+namespace StackAttack.Game.Rules.Tests.Unit;
 
 public class SwapPhaseTests
 {

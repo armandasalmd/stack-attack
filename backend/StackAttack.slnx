@@ -5,13 +5,13 @@
   <Folder Name="/accounts/">
     <Project Path="accounts/Accounts.Api/Accounts.Api.csproj" />
     <Project Path="accounts/Accounts.Client/Accounts.Client.csproj" />
-    <Project Path="accounts/Accounts.Tests.Integration/Accounts.Tests.Integration.csproj" />
+    <Project Path="accounts/Accounts.Api.Tests.Integration/Accounts.Api.Tests.Integration.csproj" />
   </Folder>
   <Folder Name="/game/">
     <Project Path="game/Game.Api/Game.Api.csproj" />
     <Project Path="game/Game.Messages/Game.Messages.csproj" />
     <Project Path="game/Game.Rules/Game.Rules.csproj" />
-    <Project Path="game/Game.Rules.Tests/Game.Rules.Tests.csproj" />
-    <Project Path="game/Game.Tests.Integration/Game.Tests.Integration.csproj" />
+    <Project Path="game/Game.Rules.Tests.Unit/Game.Rules.Tests.Unit.csproj" />
+    <Project Path="game/Game.Api.Tests.Integration/Game.Api.Tests.Integration.csproj" />
   </Folder>
 </Solution>
