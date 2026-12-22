@@ -19,7 +19,7 @@
 
 - A `Match` owns its state and a `Channel<T>` inbox of intents. A single `Task` reads the inbox in a loop and applies one intent at a time, so there are **no locks** around match state.
 - A `MatchManager` singleton is the registry (room code to match). It creates, finds and removes matches, behind an interface so tests can fake it.
-- A `BackgroundService` handles timeouts, abandoned matches and cleanup (Stage 2 reconnect/resume builds on it).
+- A `BackgroundService` handles turn timeouts, abandoned matches and cleanup (Stage 2 reconnect/resume builds on it). Held seats use their own timers instead (section 9).
 - Connections are thin: a socket loop parses messages and posts intents to the match inbox; outbound messages are written from a per-connection `Channel<T>`. No rules in the socket layer.
 
 ### 3. The rules engine is a pure class library
@@ -62,6 +62,27 @@ Decided. SignalR would give groups, reconnect and fallbacks for free, but it rep
 | Events (Stage 4) | a records-only project, decided then | publisher and consumers | none |
 
 All three are records-only projects: if a type needs behaviour it belongs in the owning service.
+
+### 9. Rooms, seats and dropped connections (added 2026-12-22, issue #7)
+
+The owner settled these for Stage 1:
+
+| Situation | What happens |
+| --- | --- |
+| A connection drops before the match | The player keeps their seat for 30 seconds (`GAME_SEAT_HOLD_TIME`), then it is freed as if they had left. Each new drop starts the full time again. |
+| A connection drops during a match | The seat is always kept. Abandoned matches and turn timeouts are Stage 2. |
+| The room owner leaves before the match | The player in the lowest taken seat becomes the owner. |
+| The last player leaves | The room closes and its room code stops working. |
+| Room code | 6 random characters, not case-sensitive, without lookalikes (no `0`/`O`, no `1`/`I`/`L`). If an open room has the code, another is generated. |
+| A second room | A player is in at most one room; creating or joining another is refused. Joining the room they are already in succeeds and changes nothing. |
+
+How that maps onto the design above:
+
+- **The room is the actor**, from the moment it is created; its match is part of the same state. Joins, leaves, intents and expired timers all go through one inbox, so a seat can't be given out twice.
+- **Each room updates the shared player-to-room index itself**, when it seats a player or frees a seat. Adding to the index is atomic, which is what limits a player to one room.
+- **The store holds snapshots, not actors.** A room saves its whole immutable state after every change. The store also reserves room codes, because creating an entry fails if the code exists.
+- **After a match has finished**, players can leave and a dropped connection counts as "before the match" again. Otherwise the one-room limit would lock them in. A player who is already offline when the match finishes gets the hold time from that moment.
+- **Each held seat has its own timer** (`TimeProvider.CreateTimer`), not the `BackgroundService` of section 2. The timer only puts work in the room's inbox. A service that scans all rooms would have to run often to be on time, and it would need to look inside every room. It still fits the Stage 2 jobs, which are coarse sweeps across all matches.
 
 ## Alternatives considered
 

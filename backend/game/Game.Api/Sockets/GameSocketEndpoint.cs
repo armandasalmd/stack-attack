@@ -8,6 +8,7 @@ public sealed class GameSocketEndpoint(
     IPlayerIdentifier identifier,
     ConnectionRegistry registry,
     GameMessageDispatcher dispatcher,
+    IEnumerable<IConnectedHandler> connectedHandlers,
     IEnumerable<IDisconnectedHandler> disconnectedHandlers,
     IHostApplicationLifetime lifetime,
     IOptions<GameOptions> options,
@@ -127,6 +128,7 @@ public sealed class GameSocketEndpoint(
         logger.LogInformation("Player {PlayerId} connected as {ConnectionId}.", connection.Player.PlayerId, connection.Id);
         try
         {
+            await NotifyConnectedAsync(connection, cancellationToken);
             while (await connection.ReceiveAsync(cancellationToken) is { } message)
             {
                 await dispatcher.DispatchAsync(connection, message, cancellationToken);
@@ -147,21 +149,33 @@ public sealed class GameSocketEndpoint(
         return registry.Remove(connection);
     }
 
-    private async Task NotifyDisconnectedAsync(WebSocketConnection connection)
+    private Task NotifyConnectedAsync(WebSocketConnection connection, CancellationToken cancellationToken) =>
+        NotifyAsync(connectedHandlers, connection, handler => handler.OnConnectedAsync(connection, cancellationToken));
+
+    private Task NotifyDisconnectedAsync(WebSocketConnection connection)
     {
         logger.LogInformation(
             "Player {PlayerId} disconnected from {ConnectionId} ({CloseCode}).",
             connection.Player.PlayerId, connection.Id, connection.CloseCode);
-        foreach (var handler in disconnectedHandlers)
+        return NotifyAsync(
+            disconnectedHandlers,
+            connection,
+            handler => handler.OnDisconnectedAsync(connection, connection.Player, connection.CloseCode, lifetime.ApplicationStopping));
+    }
+
+    private async Task NotifyAsync<T>(IEnumerable<T> handlers, WebSocketConnection connection, Func<T, ValueTask> notify)
+        where T : notnull
+    {
+        foreach (var handler in handlers)
         {
             try
             {
-                await handler.OnDisconnectedAsync(connection, connection.Player, connection.CloseCode, lifetime.ApplicationStopping);
+                await notify(handler);
             }
             catch (Exception e)
             {
-                // One failing handler must not stop the others from cleaning up.
-                logger.LogError(e, "Disconnected handler {Handler} failed for {ConnectionId}.", handler.GetType().Name, connection.Id);
+                // One failing handler must not stop the others.
+                logger.LogError(e, "{Handler} failed for connection {ConnectionId}.", handler.GetType().Name, connection.Id);
             }
         }
     }

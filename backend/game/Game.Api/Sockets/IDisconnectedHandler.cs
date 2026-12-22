@@ -2,11 +2,16 @@ using StackAttack.Game.Messages;
 
 namespace StackAttack.Game.Api.Sockets;
 
-/// <summary>Runs when a player goes offline, e.g. to take them out of their room (#7).</summary>
+/// <summary>Runs when a player goes offline, e.g. to start the time they have to come back to their room.</summary>
 /// <remarks>
 /// <para>
 /// Called after an identified connection has fully closed, unless a newer connection of the same player replaced
-/// it (4001): the player is still online then, on the new connection, and must stay in their room.
+/// it (4001): the player is still online then, on the new connection.
+/// </para>
+/// <para>
+/// Going offline is often short (a phone locks, a page reloads), so don't treat it as leaving. Closing takes a
+/// moment, so the player may even be back already: <see cref="IConnectedHandler"/> can run for the new connection
+/// before this runs for the old one. Check <see cref="ConnectionRegistry.Find"/> before acting.
 /// </para>
 /// <para>Register implementations in DI; every one is called, in registration order, even if another throws.</para>
 /// </remarks>

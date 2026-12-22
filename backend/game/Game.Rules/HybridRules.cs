@@ -15,8 +15,6 @@ namespace StackAttack.Game.Rules;
 /// </remarks>
 internal sealed class HybridRules(RuleOptions options, IReadOnlyDictionary<Rank, ICardEffect> effects) : IRules
 {
-    private const int MinPlayers = 2;
-    private const int MaxPlayers = 5;
 
     /// <summary>Each of the three layers dealt (blind cards, face-up cards, hand) is this many cards.</summary>
     private const int CardsPerLayer = 3;
@@ -40,8 +38,8 @@ internal sealed class HybridRules(RuleOptions options, IReadOnlyDictionary<Rank,
 
     public MatchState NewMatch(int playerCount, Random random)
     {
-        ArgumentOutOfRangeException.ThrowIfLessThan(playerCount, MinPlayers);
-        ArgumentOutOfRangeException.ThrowIfGreaterThan(playerCount, MaxPlayers);
+        ArgumentOutOfRangeException.ThrowIfLessThan(playerCount, RulesFactory.MinPlayers);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(playerCount, RulesFactory.MaxPlayers);
 
         var deck = new Queue<Card>(Deck.Shuffle(Deck.Standard(), random));
 
