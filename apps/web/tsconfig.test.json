@@ -1,0 +1,10 @@
+{
+  // The app's settings plus Node types, so tests can read files but production code can't use Node.
+  "extends": "./tsconfig.app.json",
+  "compilerOptions": {
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.test.tsbuildinfo",
+    "types": ["vite/client", "node"]
+  },
+  "include": ["src/**/__tests__", "src/**/*.d.ts"],
+  "exclude": []
+}

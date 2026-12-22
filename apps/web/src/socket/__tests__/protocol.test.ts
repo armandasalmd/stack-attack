@@ -1,10 +1,17 @@
+import { readFileSync } from 'node:fs'
+import path from 'node:path'
 import { describe, expect, it } from 'vitest'
-import protocolSource from '../../../../../backend/game/Game.Api/Sockets/GameProtocol.cs?raw'
-// The C# close codes as text: Tapper can't emit them (see GameCloseCode.cs), so protocol.ts copies them.
-import closeCodesSource from '../../../../../backend/game/Game.Messages/GameCloseCode.cs?raw'
 // The Tapper output as text (Vite's ?raw import): its types don't exist at runtime.
 import generated from '../../gen/game-messages/index.ts?raw'
 import { CLOSE_CODES, MESSAGE_TYPES, PROTOCOL_VERSION, parseGameMessage } from '../protocol'
+
+// The C# sources as text: Tapper can't emit the close codes or the protocol version (see
+// GameCloseCode.cs), so protocol.ts copies them. Read with Node, because Vite doesn't serve files
+// outside apps/web.
+const readBackend = (file: string) =>
+  readFileSync(path.resolve(import.meta.dirname, '../../../../../backend/game', file), 'utf8')
+const protocolSource = readBackend('Game.Api/Sockets/GameProtocol.cs')
+const closeCodesSource = readBackend('Game.Messages/GameCloseCode.cs')
 
 /** Names of the generated types that extend GameMessage, e.g. "ServerHello". */
 function generatedMessageNames(): string[] {
