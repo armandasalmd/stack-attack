@@ -9,5 +9,5 @@ export default defineConfig({
   plugins: [react(), tailwindcss()],
   resolve: { alias: { '@': path.resolve(import.meta.dirname, './src') } },
   server: { host: true, port: 5173 },
-  test: { environment: 'jsdom' },
+  test: { environment: 'jsdom', setupFiles: './src/test-setup.ts' },
 })

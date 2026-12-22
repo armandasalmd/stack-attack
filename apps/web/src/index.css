@@ -1,30 +1,42 @@
 @import "tailwindcss";
+/* Self-hosted: Vite copies the .woff2 files into dist/. Variable weight, 300 to 700. */
+@import "@fontsource-variable/fredoka";
 
-/* Design tokens (semantic names). Change colours here, not in components. */
+/*
+ * Design tokens (semantic names). Change colours here, not in components.
+ * The palette comes from assets/logo/stack-attack-logo-full.svg: brown #421814, yellow #fbc531,
+ * cream #fee7bc and red #c52820. Written in oklch(lightness chroma hue), so a theme can shift one
+ * number to get a lighter, darker or differently tinted shade. Text colours have
+ * at least 4.5:1 contrast on the background.
+ */
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.97 0 0);
-  --border: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --success: oklch(0.527 0.154 150);
-  --danger: oklch(0.577 0.245 27);
+  --background: oklch(0.9751 0.0268 85.66);
+  --foreground: oklch(0.2727 0.0663 27.73);
+  --primary: oklch(0.8489 0.1616 86.77);
+  --primary-foreground: oklch(0.2727 0.0663 27.73);
+  --muted: oklch(0.936 0.0611 83.05);
+  --border: oklch(0.8251 0.0779 74.73);
+  --ring: oklch(0.2727 0.0663 27.73);
+  --success: oklch(0.4689 0.1076 151.36);
+  --danger: oklch(0.536 0.1937 28.66);
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: oklch(0.145 0 0);
-    --foreground: oklch(0.985 0 0);
-    --primary: oklch(0.922 0 0);
-    --primary-foreground: oklch(0.205 0 0);
-    --muted: oklch(0.269 0 0);
-    --border: oklch(1 0 0 / 15%);
-    --ring: oklch(0.556 0 0);
-    --success: oklch(0.72 0.17 150);
-    --danger: oklch(0.704 0.191 22);
+    --background: oklch(0.2101 0.0458 28.08);
+    --foreground: oklch(0.936 0.0611 83.05);
+    --primary: oklch(0.8489 0.1616 86.77);
+    --primary-foreground: oklch(0.2727 0.0663 27.73);
+    --muted: oklch(0.2727 0.0663 27.73);
+    --border: oklch(0.407 0.0718 32.52);
+    --ring: oklch(0.8489 0.1616 86.77);
+    --success: oklch(0.802 0.1322 149.2);
+    --danger: oklch(0.7582 0.1448 29.02);
   }
+}
+
+@theme {
+  --font-sans: "Fredoka Variable", ui-sans-serif, system-ui, sans-serif;
 }
 
 @theme inline {
@@ -41,6 +53,13 @@
 
 @layer base {
   body {
+    /* Lets a dialog backdrop cover the whole page in iOS 26+ Safari (see ui/dialog.tsx). */
+    position: relative;
     @apply min-h-dvh bg-background font-sans text-foreground;
+  }
+
+  /* Own stacking context, so portalled popups always sit above the page whatever its z-indexes. */
+  #root {
+    isolation: isolate;
   }
 }

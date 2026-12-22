@@ -1,0 +1,24 @@
+{
+  "common": {
+    "appName": "Stack Attack",
+    "close": "Close"
+  },
+  "home": {
+    "tagline": "A multiplayer card game. Nothing playable yet."
+  },
+  "room": {
+    "title": "Room {{code}}",
+    "placeholder": "The lobby is not built yet."
+  },
+  "notFound": {
+    "title": "Page not found",
+    "description": "This link doesn't lead anywhere.",
+    "goHome": "Go home"
+  },
+  "gameHealth": {
+    "checking": "Checking game service…",
+    "ok": "Game service is up",
+    "down": "Game service is unreachable",
+    "checkAgain": "Check again"
+  }
+}
