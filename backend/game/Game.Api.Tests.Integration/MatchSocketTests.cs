@@ -38,7 +38,8 @@ public sealed class MatchSocketTests : IAsyncDisposable
         await a.SendAsync(new CreateRoom("a1", PlayerCount: 2));
         var created = await a.ReceiveAsync<RoomState>();
         Assert.Equal((1, 1), (created.OwnerSeat, created.YourSeat));
-        Assert.Equal([new RoomSeat(1, true, false), new RoomSeat(2, false, false)], created.Seats);
+        var nameOfA = GuestNames.For(new PlayerIdentity(GameSocket.GuestA));
+        Assert.Equal([new RoomSeat(1, true, false, nameOfA), new RoomSeat(2, false, false)], created.Seats);
 
         await b.SendAsync(new JoinRoom("b1", created.RoomCode.ToLowerInvariant()));
         Assert.All((await a.ReceiveAsync<RoomState>()).Seats, seat => Assert.True(seat.IsTaken));
@@ -60,6 +61,7 @@ public sealed class MatchSocketTests : IAsyncDisposable
             Assert.Equal(9, view.LegalMoves.Swaps.Count);
             Assert.True(view.LegalMoves.CanConfirmSwap);
             Assert.Empty(view.Events);
+            Assert.Equal(nameOfA, view.Seats[0].Name);
         }
     }
 
@@ -223,9 +225,14 @@ public sealed class MatchSocketTests : IAsyncDisposable
         Assert.Equal(2, result.LoserSeat);
         Assert.Equal([new PlayerPlace(1), new PlayerPlace(2, Place: 2)], result.Places);
 
+        // Even when the other player has left, their name stays in the match.
+        await b.SendAsync(new LeaveRoom(NextId()));
+        await b.ReceiveAsync<MatchFinished>();
+        await b.ReceiveAsync<RoomLeft>();
         await using var a4 = await ConnectAsync(GameSocket.GuestA);
-        await a4.ReceiveAsync<RoomState>();
-        Assert.Equal(MatchPhase.Finished, (await a4.ReceiveAsync<MatchView>()).Phase);
+        Assert.Null((await a4.ReceiveAsync<RoomState>()).Seats[1].Name);
+        var last = await a4.ReceiveAsync<MatchView>();
+        Assert.Equal((MatchPhase.Finished, view.Seats[1].Name), (last.Phase, last.Seats[1].Name));
         Assert.Equal(2, (await a4.ReceiveAsync<MatchFinished>()).LoserSeat);
     }
 

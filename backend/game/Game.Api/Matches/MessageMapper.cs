@@ -27,12 +27,17 @@ public static class MessageMapper
         room.Code,
         room.OwnerSeat,
         YourSeat: seat,
-        [.. room.Seats.Select((player, i) => new Messages.RoomSeat(i + 1, player is not null, room.ReadySeats.Contains(i + 1)))]);
+        [.. room.Seats.Select((player, i) => new Messages.RoomSeat(
+            i + 1, player is not null, room.ReadySeats.Contains(i + 1), player is null ? null : room.Names[i + 1]))]);
 
     /// <summary>The match as the player in <paramref name="seat"/> sees it.</summary>
     /// <remarks>Built from <see cref="PlayerView"/>, which leaves out every hidden card.</remarks>
     public static Messages.MatchView ToMatchView(
-        MatchState match, int seat, IReadOnlyList<Intent> legalMoves, IReadOnlyList<MatchEvent> events)
+        MatchState match,
+        int seat,
+        IReadOnlyDictionary<int, string> names,
+        IReadOnlyList<Intent> legalMoves,
+        IReadOnlyList<MatchEvent> events)
     {
         var view = PlayerView.For(match, seat);
         return new Messages.MatchView(
@@ -40,7 +45,7 @@ public static class MessageMapper
             SameName<Messages.MatchPhase>(view.Phase),
             ToMessages(view.Hand),
             [.. view.Seats.Select(s => new Messages.SeatView(
-                s.Seat, s.HandCount, ToMessages(s.FaceUp), s.BlindCount, s.SwapConfirmed, s.Place))],
+                s.Seat, names[s.Seat], s.HandCount, ToMessages(s.FaceUp), s.BlindCount, s.SwapConfirmed, s.Place))],
             ToMessages(view.Stack),
             view.DrawPileCount,
             view.BurnedCount,

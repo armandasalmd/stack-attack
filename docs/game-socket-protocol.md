@@ -27,7 +27,9 @@ Everything a player asks for, in a room or in a match, is an `Intent` with a `re
 - `roomState` and `matchView` are always complete and made for one player (`yourSeat`), so the client replaces what it had.
 - **After every (re)connect** of a player who has a seat: `roomState`, then `matchView` if there is a match, then `matchFinished` if it is over.
 - **Hidden cards never leave the server**: other hands, blind cards and the draw pile are only counts. A flipped blind card is shown to everyone.
-- **Guest IDs never leave the server either.** Until Stage 3, knowing a player's Guest ID is enough to connect as them, so players are shown by seat.
+- **Guest IDs never leave the server either.** Until Stage 3, knowing a player's Guest ID is enough to connect as them, so players are shown by seat and a generated name.
+- **Names** ("Brave Otter") are worked out from the Guest ID (`GuestNames`), so a guest keeps theirs. If the room already has that name, the later player gets a number ("Brave Otter 2").
+- **Coming back after the seat was freed**: a player without a seat gets nothing but `serverHello`. A client that was in a room should send `joinRoom` after every reconnect: it changes nothing for a player who still has their seat, gives a late one a free seat, and otherwise says why not.
 - Enums are camelCase strings, and a missing optional value is left out rather than `null` (`GameProtocol.Json`).
 
 ## Close codes

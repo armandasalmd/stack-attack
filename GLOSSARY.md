@@ -13,6 +13,7 @@ The card game's rules are decided in ADR 0007 (the **Hybrid** rule set); this fi
 | **Room code** | Short human-shareable code (and link) used to join a room. | invite id |
 | **Guest** | A player identified only by a guest ID stored in the browser; no account. Stage 1–2. | anonymous user |
 | **Guest ID** | Random ID generated and stored client-side that identifies a guest across reloads. | user id (reserved for accounts) |
+| **Guest name** | The friendly name the server gives a **Guest**, e.g. "Brave Otter". Always the same for one **Guest ID**, with a number added if the **Room** already has it. | nickname, username (reserved for accounts) |
 | **Intent** | A message from a client asking to do something (e.g. play a card). The server validates it against the rules and may reject it. | move, action (when meaning the client's request) |
 | **Legal moves** | The set of intents the server says the current player may send right now. The frontend only offers these. | valid actions |
 | **Match state** | The authoritative state of a match, held by the game service. Clients receive views of it. | game state on the client |

@@ -198,7 +198,7 @@ public sealed class Room
             return new JoinResult.Refused(JoinRefusal.AlreadyInAnotherRoom);
         }
 
-        _state = _state.WithSeat(seat, player);
+        _state = _state.WithPlayer(seat, player);
         SendRoomState();
         return new JoinResult.Joined(this, seat);
     }
@@ -216,7 +216,7 @@ public sealed class Room
         }
 
         EndHold(player);
-        var left = _state.WithSeat(seat, null);
+        var left = _state.WithoutPlayer(seat);
         if (left.OwnerSeat == seat && left.LowestTakenSeat is { } newOwner)
         {
             left = left with { OwnerSeat = newOwner };
@@ -394,7 +394,7 @@ public sealed class Room
 
     // Only called once a match has started, so there are rules and a match.
     private MatchView ViewFor(int seat, IReadOnlyList<MatchEvent> events) =>
-        MessageMapper.ToMatchView(_state.Match!, seat, _rules!.LegalMoves(_state.Match!, seat), events);
+        MessageMapper.ToMatchView(_state.Match!, seat, _state.Names, _rules!.LegalMoves(_state.Match!, seat), events);
 
     // Each player gets their own message, made for their seat. Players who are offline are skipped: they get the
     // current state when they are back.

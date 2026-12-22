@@ -94,8 +94,8 @@ public class GameMessageTests
             """{"type":"intentRejected","requestId":"r1","reason":"notYourTurn"}"""
         },
         {
-            new RoomState("ABC234", OwnerSeat: 1, YourSeat: 2, [new RoomSeat(1, IsTaken: true, IsReady: false)]),
-            """{"type":"roomState","roomCode":"ABC234","ownerSeat":1,"yourSeat":2,"seats":[{"seat":1,"isTaken":true,"isReady":false}]}"""
+            new RoomState("ABC234", OwnerSeat: 1, YourSeat: 2, [new RoomSeat(1, IsTaken: true, IsReady: false, "Brave Otter"), new RoomSeat(2, IsTaken: false, IsReady: false)]),
+            """{"type":"roomState","roomCode":"ABC234","ownerSeat":1,"yourSeat":2,"seats":[{"seat":1,"isTaken":true,"isReady":false,"name":"Brave Otter"},{"seat":2,"isTaken":false,"isReady":false}]}"""
         },
         { new RoomLeft(), """{"type":"roomLeft"}""" },
         {
@@ -104,7 +104,7 @@ public class GameMessageTests
                 YourSeat: 1,
                 MatchPhase.Swapping,
                 Hand: [QueenOfHearts],
-                Seats: [new SeatView(1, HandCount: 1, FaceUp: [TwoOfClubs], BlindCount: 3, SwapConfirmed: false)],
+                Seats: [new SeatView(1, "Brave Otter", HandCount: 1, FaceUp: [TwoOfClubs], BlindCount: 3, SwapConfirmed: false)],
                 Stack: [],
                 DrawPileCount: 34,
                 BurnedCount: 0,
@@ -124,7 +124,7 @@ public class GameMessageTests
                   "yourSeat": 1,
                   "phase": "swapping",
                   "hand": [{{QueenJson}}],
-                  "seats": [{"seat": 1, "handCount": 1, "faceUp": [{{TwoJson}}], "blindCount": 3, "swapConfirmed": false}],
+                  "seats": [{"seat": 1, "name": "Brave Otter", "handCount": 1, "faceUp": [{{TwoJson}}], "blindCount": 3, "swapConfirmed": false}],
                   "stack": [],
                   "drawPileCount": 34,
                   "burnedCount": 0,

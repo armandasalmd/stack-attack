@@ -48,6 +48,28 @@ public class RoomDropTests
         await room.Completion.WaitAsync(TimeSpan.FromSeconds(10));
     }
 
+    // The web app sends a join after every reconnect, so coming back late is only noticed when there is no seat left.
+    [Fact]
+    public async Task Back_too_late_can_join_again_while_there_is_a_seat()
+    {
+        await using var host = new RoomTestHost();
+        var room = await host.OpenRoomAsync(playerCount: 2, joined: 2);
+        await host.DropAsync(await host.ConnectAsync(Player(1)));
+        await host.AdvanceAsync(HoldTime + TimeSpan.FromSeconds(10), room);
+
+        var back = await host.ConnectAsync(Player(1));
+        Assert.Empty(back.Sent);
+        AssertJoined(await host.Manager.JoinRoomAsync(Player(1), room.Code), seat: 1);
+        Assert.Equal(1, Assert.IsType<RoomState>(Assert.Single(back.Sent)).YourSeat);
+
+        // Late again, and this time someone else took the seat.
+        await host.DropAsync(back);
+        await host.AdvanceAsync(HoldTime, room);
+        await host.Manager.JoinRoomAsync(Player(3), room.Code);
+        await host.ConnectAsync(Player(1));
+        AssertRefused(JoinRefusal.RoomFull, await host.Manager.JoinRoomAsync(Player(1), room.Code));
+    }
+
     [Fact]
     public async Task Back_in_time_keeps_the_seat()
     {

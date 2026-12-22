@@ -56,11 +56,12 @@ public enum ExtraPlay
 }
 
 /// <summary>What everyone may know about one seat.</summary>
+/// <param name="Name">As in the room. It stays here when the player leaves after the match.</param>
 /// <param name="SwapConfirmed">Whether they are done with the swap phase.</param>
 /// <param name="Place">Set once they have finished; 1 is the first player out.</param>
 [TranspilationSource]
 public sealed record SeatView(
-    int Seat, int HandCount, IReadOnlyList<Card> FaceUp, int BlindCount, bool SwapConfirmed, int? Place = null);
+    int Seat, string Name, int HandCount, IReadOnlyList<Card> FaceUp, int BlindCount, bool SwapConfirmed, int? Place = null);
 
 /// <summary>Everything the receiver may do now. The client offers these and nothing else.</summary>
 /// <param name="Swaps">Every allowed <see cref="SwapCards"/>.</param>

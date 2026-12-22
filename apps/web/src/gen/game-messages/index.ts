@@ -158,6 +158,8 @@ export type ExtraPlay = "none" | "optional" | "required";
 export type SeatView = {
     /** Transpiled from int */
     seat: number;
+    /** Transpiled from string */
+    name: string;
     /** Transpiled from int */
     handCount: number;
     /** Transpiled from System.Collections.Generic.IReadOnlyList<StackAttack.Game.Messages.Card> */
@@ -324,6 +326,8 @@ export type RoomSeat = {
     isTaken: boolean;
     /** Transpiled from bool */
     isReady: boolean;
+    /** Transpiled from string? */
+    name?: string;
 }
 
 /** Transpiled from StackAttack.Game.Messages.RoomLeft */
