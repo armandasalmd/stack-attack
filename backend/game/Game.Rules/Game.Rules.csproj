@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    Pure game rules: no I/O, no clock, injected seeded random. Empty until Stage 1.
+    Pure game rules (ADR 0007, ADR 0008): no I/O, no clock, injected seeded random.
     No project references (not even StackAttack.Core), and only Game.* projects may reference it.
   -->
 

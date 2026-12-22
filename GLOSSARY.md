@@ -34,7 +34,7 @@ The card game's rules are decided in ADR 0007 (the **Hybrid** rule set); this fi
 | **Face-up cards** | The 3 visible cards of a **Reserve**. | |
 | **Blind cards** | The 3 face-down cards of a **Reserve**, flipped one at a time without looking. | face-down luggage |
 | **Swap phase** | The step before the first **Turn** when players may swap **Hand** cards with their own **Face-up cards**. | |
-| **Turn** | One player's plays onto the **Stack**, ending when they stop or **Pick up**. | move |
+| **Turn** | One player's plays onto the **Stack**. It ends when they **Pick up**, end an optional extra play, or have played with no extra play or nothing more to play (it then ends by itself: auto end turn). They draw back up to 3 at the end. | move |
 | **Power card** | A card with a special effect. In **Hybrid**: 2, 5 and 10. | powercard, special card |
 | **Burn** | To remove the whole **Stack** from the **Match**. | destroy, eliminate, clear |
 | **Pick up** | To take the whole **Stack** into your **Hand** instead of playing. | take home |

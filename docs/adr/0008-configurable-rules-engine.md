@@ -25,8 +25,10 @@ We will build the engine from three GoF patterns, each with one job.
 
 `IRules` is the engine's only surface. It has two operations:
 
-- `LegalMoves(state)`: the intents the current player may send.
+- `LegalMoves(state, seat)`: the intents that seat may send. It takes a seat, not just "the current player", because the swap phase is simultaneous and any player may forfeit at any time.
 - `Apply(state, intent)`: either the new state plus events, or a typed rejection.
+
+It also deals: `NewMatch(playerCount, random)` shuffles with the injected `Random` and returns a match in the swap phase. A player count outside 2–5 throws `ArgumentOutOfRangeException` (there is no `ApplyResult` to reject with), so `Game.Api` must check the count before calling it, for example when a room is created. Inside `Game.Rules` an intent is an `Intent` record that names the seat that sent it; `Game.Api` maps `Game.Messages` records to intents.
 
 `HybridRules` implements the base rules from ADR 0007: dealing, the swap phase, ordering, playing sets, picking up, drawing, the reserve and the end of the match.
 
@@ -51,6 +53,8 @@ Hybrid's table is 2, 5 and 10. House rules that change what a card does pick a d
 ### 4. Factory for assembly
 
 The house rules a room has set are an immutable `RuleOptions` record in `Game.Rules`, with defaults equal to Hybrid. A house rule is either on/off or one of a few named choices (an enum, e.g. the 5). `RuleOptions` also decides the deck: "Joker reverses" adds 2 Jokers. `RulesFactory.Create(RuleOptions)` builds the base, picks the power-card table, and wraps the decorators in **one fixed, documented order**. That is the only place where order is decided.
+
+The base rules leave the turn open after a play. The outermost decorator, `AutoEndTurn`, is always applied: it ends the turn (draw, next seat) unless the play earned an extra play and the player can still play. It is a fixed rule, not a house rule. It is a decorator because it must run after the house rules have decided on any extra play, and because "can still play" must be asked of the fully decorated rules.
 
 ### 5. House rules at the boundary
 
