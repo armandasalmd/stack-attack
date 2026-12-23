@@ -9,6 +9,8 @@
     "lint": "biome check .",
     "preview": "vite preview",
     "format": "biome check --write .",
+    "prototype:hand": "vite --open /hand-prototype.html",
+    "prototype:hand:build": "vite build --config vite.hand-prototype.config.ts",
     "test": "vitest run",
     "gen": "openapi-typescript ../../contracts/openapi/accounts.json -o src/gen/accounts.ts && openapi-typescript ../../contracts/openapi/game.json -o src/gen/game.ts"
   },
@@ -20,6 +22,7 @@
     "clsx": "^2.1.1",
     "i18next": "^27.2.16",
     "lucide-react": "^1.94.0",
+    "motion": "15.0.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-i18next": "^18.0.4",
