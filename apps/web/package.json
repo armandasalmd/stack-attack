@@ -11,6 +11,8 @@
     "format": "biome check --write .",
     "prototype:hand": "vite --open /hand-prototype.html",
     "prototype:hand:build": "vite build --config vite.hand-prototype.config.ts",
+    "prototype:table": "vite --open /table-prototype.html",
+    "prototype:table:build": "vite build --config vite.table-prototype.config.ts",
     "test": "vitest run",
     "gen": "openapi-typescript ../../contracts/openapi/accounts.json -o src/gen/accounts.ts && openapi-typescript ../../contracts/openapi/game.json -o src/gen/game.ts"
   },

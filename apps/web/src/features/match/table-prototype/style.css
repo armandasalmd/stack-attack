@@ -1,0 +1,426 @@
+/* PROTOTYPE (issue #60). Builds on the hand prototype's style.css. Glass for panels only; cards stay solid. */
+.screen {
+  height: 100%;
+  display: grid;
+  place-items: center;
+}
+.screen[data-framed] {
+  background: #120706;
+}
+.app.table {
+  width: var(--sw, 100%);
+  height: var(--sh, 100%);
+  max-width: 100%;
+  max-height: 100%;
+  position: relative;
+  overflow: hidden;
+}
+.screen[data-framed] .app.table {
+  outline: 2px solid rgb(254 231 188 / 0.35);
+}
+header .players {
+  width: auto;
+  min-width: 48px;
+  padding: 0 10px;
+  font-size: 16px;
+  background: rgb(254 231 188 / 0.28);
+}
+@media (max-width: 370px) {
+  header {
+    gap: 4px;
+    padding-inline: 4px;
+  }
+  header .gear {
+    padding: 0 8px;
+  }
+}
+
+.glass {
+  background: rgb(18 6 4 / 0.36);
+  -webkit-backdrop-filter: blur(10px) saturate(1.2);
+  backdrop-filter: blur(10px) saturate(1.2);
+  border: 1px solid rgb(254 231 188 / 0.2);
+  border-radius: 14px;
+}
+.glass[data-turn] {
+  border: 2px solid var(--yellow);
+  box-shadow:
+    0 0 0 3px rgb(251 197 49 / 0.28),
+    0 0 20px rgb(251 197 49 / 0.35);
+}
+
+/* The thin bar on top: Forfeit and the latest event. */
+.bar {
+  position: absolute;
+  inset: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 6px;
+}
+.bar .quiet {
+  min-height: 28px;
+  padding: 0 10px;
+  font-size: 13px;
+  border-radius: 10px;
+  background: rgb(0 0 0 / 0.28);
+}
+.bar .log {
+  margin: 0;
+  flex: 1;
+  font-size: 13px;
+  text-align: right;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.nofit {
+  flex: none;
+  padding: 1px 8px;
+  border-radius: 99px;
+  background: #e53935;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* Seats */
+.seat {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 4px 6px 6px;
+  overflow: hidden;
+  color: inherit;
+  text-align: left;
+  min-height: 0;
+  font-weight: 400;
+  transition: opacity 0.2s;
+}
+button.seat {
+  font-weight: 400;
+}
+.seat[data-done] {
+  opacity: 0.6;
+}
+.who {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  font-size: 13px;
+  line-height: 1.15;
+}
+.name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  border-radius: 8px;
+  padding: 0 4px;
+  margin-left: -4px;
+  font-weight: 600;
+}
+.seat[data-turn] .name,
+.detail[data-turn] .name {
+  background: var(--yellow);
+  color: var(--brown);
+}
+.count {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-weight: 700;
+  font-size: 14px;
+}
+.done {
+  font-weight: 700;
+  font-size: 13px;
+  color: var(--yellow);
+}
+.reserve {
+  position: relative;
+  display: flex;
+  gap: 3px;
+  justify-content: center;
+}
+.reserve .col {
+  position: relative;
+}
+.mini {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  background: #fffaf0;
+  color: #241614;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.4);
+  line-height: 0.95;
+  overflow: hidden;
+}
+.mini[data-red] {
+  color: #c52820;
+}
+.mini b {
+  font-weight: 700;
+  letter-spacing: -0.04em;
+}
+.mini i {
+  font:
+    400 0.8em / 1 system-ui,
+    sans-serif;
+}
+.mini.back {
+  background: repeating-linear-gradient(45deg, #c52820 0 4px, #a81f19 4px 8px);
+  border: 1.5px solid var(--cream);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.4);
+}
+.mini.tiny {
+  position: static;
+  display: inline-block;
+  width: 12px;
+  height: 17px;
+  border-radius: 2px;
+  border-width: 1px;
+}
+.timer {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 4px;
+  width: 100%;
+  background: var(--yellow);
+  transform-origin: left;
+  animation: drain var(--ms, 1.3s) linear forwards;
+}
+@keyframes drain {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .timer {
+    animation: none;
+  }
+}
+
+/* Focus layout */
+.seat[data-chip] {
+  padding: 3px 6px;
+  gap: 1px;
+  justify-content: center;
+  cursor: pointer;
+}
+.seat[data-chip][data-open] {
+  border-color: rgb(254 231 188 / 0.7);
+  background: rgb(254 231 188 / 0.16);
+}
+.chipline {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.pips {
+  display: flex;
+  gap: 3px;
+}
+.pips i {
+  width: 8px;
+  height: 11px;
+  border-radius: 2px;
+  background: var(--cream);
+}
+.detail {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 12px;
+}
+.detail .who {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  font-size: 15px;
+}
+.detail .why {
+  font-size: 12px;
+  opacity: 0.8;
+}
+.quietbox {
+  justify-content: center;
+  font-size: 14px;
+  opacity: 0.8;
+}
+
+/* Piles */
+.pile {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  border: 3px solid var(--cream);
+  background: repeating-linear-gradient(45deg, #c52820 0 6px, #a81f19 6px 12px);
+  box-shadow: 2px 3px 0 rgb(0 0 0 / 0.3);
+  font-weight: 700;
+}
+.pile span {
+  min-width: 26px;
+  padding: 0 6px;
+  border-radius: 99px;
+  background: rgb(18 6 4 / 0.72);
+  font-size: 15px;
+  text-align: center;
+}
+.pile.burned {
+  filter: grayscale(0.85) brightness(0.65);
+  border-style: dashed;
+}
+.pilelabel {
+  position: absolute;
+  margin: 0;
+  text-align: center;
+  font-size: 11px;
+  opacity: 0.85;
+}
+.count-on-stack {
+  position: absolute;
+  z-index: 950;
+  margin: 0;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 99px;
+  background: var(--yellow);
+  color: var(--brown);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 22px;
+  text-align: center;
+  pointer-events: none;
+}
+.count-on-stack:empty {
+  display: none;
+}
+.arrows {
+  position: absolute;
+  z-index: 940;
+  width: 48px;
+  text-align: center;
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--yellow);
+  pointer-events: none;
+  animation: nudge 1.2s ease-in-out infinite;
+}
+@keyframes nudge {
+  50% {
+    transform: translateY(8px);
+    opacity: 0.55;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .arrows {
+    animation: none;
+  }
+}
+.pickzone {
+  position: absolute;
+  z-index: 1150;
+  touch-action: none;
+}
+
+/* The row above the hand */
+.row {
+  position: absolute;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 2px 8px;
+  overflow: hidden;
+}
+.row .mine {
+  position: absolute;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+.say {
+  width: calc(100% - 100px);
+  display: grid;
+  gap: 2px;
+  justify-items: stretch;
+}
+.prompt {
+  margin: 0;
+  font-weight: 700;
+  font-size: 14px;
+  line-height: 1.15;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.row[data-turn] .prompt {
+  color: var(--yellow);
+}
+.go {
+  min-height: 32px;
+  background: var(--yellow);
+  color: var(--brown);
+  box-shadow: 0 3px 0 #a8790a;
+}
+.go:disabled {
+  background: rgb(254 231 188 / 0.16);
+  color: inherit;
+  box-shadow: none;
+}
+.mine-timer {
+  opacity: 0.7;
+}
+
+/* Your turn: a warm edge along the bottom of the screen, where the thumb is. */
+.app[data-mine] .stage::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  box-shadow: inset 0 -26px 28px -22px rgb(251 197 49 / 0.7);
+}
+
+.cards[data-wait] .card {
+  filter: saturate(0.7);
+}
+
+.sheet {
+  position: absolute;
+  z-index: 1600;
+  inset: 40px 14px auto;
+  padding: 14px;
+  background: rgb(18 6 4 / 0.8);
+}
+.sheet p {
+  margin: 0 0 12px;
+  font-weight: 600;
+}
+.sheet .actions {
+  display: flex;
+  gap: 8px;
+}
+.sheet .actions button {
+  flex: 1;
+}
+.sheet .main {
+  background: var(--yellow);
+  color: var(--brown);
+}
