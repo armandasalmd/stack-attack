@@ -21,7 +21,15 @@ import {
   refill,
 } from './fake-server'
 import * as gesture from './gesture'
-import { hitTest, type Lifted, placeHand, restingHand, type Target, type Variant } from './layout'
+import {
+  hitTest,
+  type Lifted,
+  landOnCard,
+  placeHand,
+  restingHand,
+  type Target,
+  type Variant,
+} from './layout'
 
 const VARIANTS: { key: Variant; name: string; help: string }[] = [
   { key: 'browse', name: 'A. Browse, then slide', help: 'Move sideways, then slide up' },
@@ -70,7 +78,9 @@ export function HandPrototype() {
   const [variant, setVariant] = useState<Variant>(variantFromHash)
   const [size, setSize] = useState<HandSize>(15)
   const [playable, setPlayable] = useState<Playable>('half')
-  const [countBy, setCountBy] = useState<'touch' | 'pull'>('touch')
+  const [countBy, setCountBy] = useState<'touch' | 'pull'>('pull')
+  const [pullStep, setPullStep] = useState(55)
+  const [firstTouch, setFirstTouch] = useState<'card' | 'strip'>('card')
   const [playDistance, setPlayDistance] = useState(90)
   const [flickSpeed, setFlickSpeed] = useState(0.6)
   const [bottomGap, setBottomGap] = useState(36)
@@ -118,7 +128,7 @@ export function HandPrototype() {
     }
   }, [hand.maxScroll, scroll])
 
-  const tallyKey = `${variant} ${size}${variant === 'browse' && countBy === 'pull' ? ' pull' : ''}`
+  const tallyKey = `${variant} ${size}${variant === 'browse' ? ` ${countBy}` : ''}, touch by ${firstTouch}`
   const goalSince = useRef(performance.now())
   const orders = useRef(0)
   const timers = useRef(new Set<number>())
@@ -262,6 +272,10 @@ export function HandPrototype() {
     )
   }
 
+  function land(on: typeof hand, x: number, y: number): gesture.Landing {
+    return firstTouch === 'card' ? landOnCard(on, x, y) : { hit: hitTest(on, x, y), shift: 0 }
+  }
+
   function onDown(e: PointerEvent<HTMLDivElement>) {
     if (!e.isPrimary || e.button !== 0 || live.current) return
     const rect = stage.current?.getBoundingClientRect()
@@ -275,6 +289,8 @@ export function HandPrototype() {
       playDistance,
       flickSpeed,
       hit: (x, y) => hitTest(frozen, x + scroll.get(), y),
+      land: (x, y) => land(frozen, x + scroll.get(), y),
+      pullStep,
     }
     const g = gesture.down(e.clientX - rect.left, e.clientY - rect.top, e.timeStamp, config)
     live.current = {
@@ -304,13 +320,14 @@ export function HandPrototype() {
       scroll.set(inside + (wanted - inside) * 0.3)
     }
     if (t.g.armed && !was.armed) navigator.vibrate?.(12)
+    else if (t.g.mode === 'slide' && t.g.count !== was.count) navigator.vibrate?.(8)
     show(t.g)
   }
 
   function hover(e: PointerEvent<HTMLDivElement>) {
     const rect = stage.current?.getBoundingClientRect()
     if (!rect) return
-    const hit = hitTest(hand, e.clientX - rect.left, e.clientY - rect.top)
+    const { hit } = land(hand, e.clientX - rect.left, e.clientY - rect.top)
     setTouch((was) =>
       was?.rank === hit.rank && was.count === hit.row + 1
         ? was
@@ -562,8 +579,8 @@ export function HandPrototype() {
             name="How many cards (A only)"
             value={countBy}
             options={[
-              ['touch', 'The card I touch'],
               ['pull', 'How far I pull'],
+              ['touch', 'The card I touch'],
             ]}
             onChange={setCountBy}
           />
@@ -571,6 +588,20 @@ export function HandPrototype() {
             {countBy === 'touch'
               ? 'You take the touched card and those above it in its column. Move down to add more.'
               : 'You take the back card first. Pull further to add the next ones.'}
+          </p>
+          <Choice
+            name="First touch picks"
+            value={firstTouch}
+            options={[
+              ['card', 'The card I see'],
+              ['strip', 'The column strip'],
+            ]}
+            onChange={setFirstTouch}
+          />
+          <p className="hint">
+            {firstTouch === 'card'
+              ? 'Any visible part of a card counts, right to its corner.'
+              : 'The old way: only the left strip of each column counts, all the way up.'}
           </p>
           <Slide
             name="Slide distance to play"
@@ -580,6 +611,15 @@ export function HandPrototype() {
             step={10}
             value={playDistance}
             onChange={setPlayDistance}
+          />
+          <Slide
+            name="Extra pull per card"
+            unit="px"
+            min={30}
+            max={100}
+            step={5}
+            value={pullStep}
+            onChange={setPullStep}
           />
           <Slide
             name="Flick speed to play"
@@ -627,7 +667,7 @@ export function HandPrototype() {
               type="button"
               disabled={!report}
               onClick={() => {
-                const settings = `slide ${playDistance} px, flick ${flickSpeed} px/ms, gap ${bottomGap} px, screen ${box.w}x${box.h}`
+                const settings = `slide ${playDistance} px, extra pull ${pullStep} px, flick ${flickSpeed} px/ms, gap ${bottomGap} px, screen ${box.w}x${box.h}`
                 navigator.clipboard
                   ?.writeText(`${report}\n${settings}`)
                   .then(() => setCopied(true))

@@ -1,5 +1,5 @@
 import { type Column, idOf } from './cards'
-import type { Hit } from './gesture'
+import type { Hit, Landing } from './gesture'
 
 export type Variant = 'browse' | 'two-rows' | 'scroll'
 
@@ -144,6 +144,39 @@ export function hitTest(hand: HandLayout, x: number, y: number): Hit {
     rows: zone.tops.length,
     playable: zone.playable,
   }
+}
+
+/** The card you can see at a point, or the nearest one just outside the hand. */
+export function landOnCard(hand: HandLayout, x: number, y: number): Landing {
+  let best: { zone: Zone; row: number; distance: number } | null = null
+  // Topmost card first, so a covered part of a card is never picked: front row, then right to left, front to back.
+  for (const zones of hand.rows) {
+    for (const zone of [...zones].reverse()) {
+      for (let row = zone.tops.length - 1; row >= 0; row--) {
+        const distance = distanceToCard(hand, zone, row, x, y)
+        if (!best || distance < best.distance) best = { zone, row, distance }
+      }
+    }
+  }
+  const front = hand.rows[0]
+  const below = y > Math.max(...front.map((z) => z.tops[z.tops.length - 1])) + hand.cardH / 2
+  // Under the cards the strips are what lines up with the finger.
+  if (!best || (best.distance > 0 && below)) return { hit: hitTest(hand, x, y), shift: 0 }
+  const { zone, row } = best
+  return {
+    hit: { rank: zone.rank, row, rows: zone.tops.length, playable: zone.playable },
+    shift: Math.min(zone.x1 - 1, Math.max(zone.x0, x)) - x,
+  }
+}
+
+/** 0 inside the card. Cards turn about their centre, so turn the point back instead. */
+function distanceToCard(hand: HandLayout, zone: Zone, row: number, x: number, y: number) {
+  const a = (-zone.rotate * Math.PI) / 180
+  const dx = x - (zone.x0 + hand.cardW / 2)
+  const dy = y - (zone.tops[row] + hand.cardH / 2)
+  const outX = Math.abs(dx * Math.cos(a) - dy * Math.sin(a)) - hand.cardW / 2
+  const outY = Math.abs(dx * Math.sin(a) + dy * Math.cos(a)) - hand.cardH / 2
+  return Math.hypot(Math.max(0, outX), Math.max(0, outY))
 }
 
 export interface Lifted {

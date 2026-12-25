@@ -25,11 +25,22 @@ export interface Config {
   flickSpeed: number
   /** Finds the column at a point. Must not change while a finger is down. */
   hit: (x: number, y: number) => Hit
+  /** Finds the card a new touch lands on. It can differ from `hit`, which only knows whole columns. */
+  land: (x: number, y: number) => Landing
+  /** Extra pull in px for each further card, when `count` is "pull". */
+  pullStep: number
+}
+
+export interface Landing {
+  hit: Hit
+  /** From the finger to the strip of the column it touched; 0 when it is already over that strip. */
+  shift: number
 }
 
 export interface Gesture {
   mode: 'browse' | 'slide' | 'scroll'
   hit: Hit
+  shift: number
   count: number
   armed: boolean
   distance: number
@@ -61,7 +72,12 @@ const SLIDE_END = 8
 const SIDEWAYS_START = 8
 /** Letting go this far under the play distance still plays, so a shaky finger doesn't flicker. */
 const ARMED_SLACK = 14
-const PULL_STEP = 40
+/** Pulling back this far past a step drops its card, so the count doesn't flicker on the edge. */
+const PULL_SLACK = 10
+/** A thumb rolls a little as it lands; this much sideways movement never changes the column. */
+const WOBBLE = 8
+/** Sideways px over which browsing catches up with a finger that landed off its column's strip. */
+const CATCH_UP = 120
 const FLICK_MIN_DISTANCE = 24
 const TAP_TRAVEL = 10
 /** Short, so a quick flick isn't averaged with the rest before it. */
@@ -69,10 +85,11 @@ const VELOCITY_WINDOW_MS = 50
 const STOPPED_MS = 32
 
 export function down(x: number, y: number, t: number, config: Config): Gesture {
-  const hit = config.hit(x, y)
+  const { hit, shift } = config.land(x, y)
   return {
     mode: 'browse',
     hit,
+    shift,
     count: config.count === 'touch' ? hit.row + 1 : 1,
     armed: false,
     distance: 0,
@@ -99,10 +116,24 @@ export function move(g: Gesture, x: number, y: number, t: number, config: Config
   return g.mode === 'slide' ? slide(next, config) : browse(next, config)
 }
 
+/**
+ * Where the finger counts as being when browsing. A touch on the visible corner of a card can lie over the next
+ * column's strip; without this the first twitch would jump there.
+ */
+function browseX(g: Gesture) {
+  const moved = g.x - g.startX
+  const past = Math.max(0, Math.abs(moved) - WOBBLE)
+  const landed = g.startX + g.shift
+  // Reaches the finger's own position once it has moved CATCH_UP px.
+  const share = Math.min(1, past / (CATCH_UP - WOBBLE))
+  return landed + (g.x - landed) * share + (1 - share) * Math.sign(moved) * past
+}
+
 function browse(g: Gesture, config: Config): Gesture {
   const { x, y } = g
+  const columnX = config.sideways === 'browse' ? browseX(g) : g.startX + g.shift
   if (config.sideways === 'browse') {
-    const hit = config.hit(x, y)
+    const hit = config.hit(columnX, y)
     if (hit.rank !== g.hit.rank) {
       const count = config.count === 'touch' ? hit.row + 1 : 1
       return { ...g, hit, count, anchorX: x, anchorY: y }
@@ -110,11 +141,12 @@ function browse(g: Gesture, config: Config): Gesture {
   }
   if (y > g.anchorY) {
     g.anchorY = y
-    const hit = config.hit(config.sideways === 'browse' ? x : g.startX, y)
+    const hit = config.hit(columnX, y)
     // In the two-row hand, moving down can leave the column; keep the one that was touched.
     if (config.count === 'touch' && hit.rank === g.hit.rank) {
-      g.hit = hit
-      g.count = hit.row + 1
+      // Down only ever adds.
+      g.count = Math.max(g.count, hit.row + 1)
+      g.hit = { ...hit, row: g.count - 1 }
     }
   }
   const up = g.anchorY - y
@@ -131,14 +163,15 @@ function slide(g: Gesture, config: Config): Gesture {
   const distance = g.anchorY - g.y
   if (distance < SLIDE_END) return { ...g, mode: 'browse', distance: 0, armed: false, anchorX: g.x }
   const armed = distance >= config.playDistance - (g.armed ? ARMED_SLACK : 0)
-  const count =
-    config.count === 'touch'
-      ? g.count
-      : Math.min(
-          g.hit.rows,
-          1 + Math.max(0, Math.floor((distance - config.playDistance) / PULL_STEP)),
-        )
+  const count = config.count === 'touch' ? g.count : pulled(g, distance, config)
   return { ...g, distance, armed, count }
+}
+
+function pulled(g: Gesture, distance: number, config: Config) {
+  const at = (d: number) =>
+    Math.min(g.hit.rows, 1 + Math.max(0, Math.floor((d - config.playDistance) / config.pullStep)))
+  const adding = at(distance)
+  return adding >= g.count ? adding : Math.min(g.count, at(distance + PULL_SLACK))
 }
 
 /** Speed over the last moments in px/ms; negative y is up. */
